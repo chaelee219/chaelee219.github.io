@@ -1,10 +1,22 @@
 ---
 // One of the five decorative breakfall photos (public/images/step-1.png ... step-5.png).
+// They blink on in order, left to right (or top to bottom on phones): each one appears
+// 1.5 s after the previous, stays 3.5 s, and the cycle repeats every 7.5 s.
 interface Props { n: number }
 const { n } = Astro.props;
 const src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/step-${n}.png`;
 ---
-<span class="photo" style={`background-image:url('${src}')`} aria-hidden="true"></span>
+<span class="photo" style={`background-image:url('${src}');--i:${n - 1}`} aria-hidden="true"></span>
 <style>
-  .photo { display: block; width: 62px; height: 62px; background: #d9d9d9 center / cover no-repeat; }
+  .photo {
+    display: block; width: 62px; height: 62px; background: #d9d9d9 center / cover no-repeat;
+    visibility: hidden;
+    animation: photo-blink 7.5s step-end infinite;
+    animation-delay: calc(var(--i) * 1.5s);
+  }
+  /* visible for 3.5 s of every 7.5 s (3.5 / 7.5 = 46.667%) — no fade, it just appears */
+  @keyframes photo-blink {
+    0% { visibility: visible; }
+    46.667% { visibility: hidden; }
+  }
 </style>
