@@ -1,5 +1,6 @@
 ---
 // One page per lexicon word, e.g. /lexicon/archive/ — lists every entry tagged with it.
+import HomeLink from '../../components/HomeLink.astro';
 import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import Archive from '../../components/Archive.astro';
@@ -15,7 +16,7 @@ const entries = (await getEntries()).filter((e) => e.data.tags.some((t) => wordS
 <Layout title={word.label} backToTop>
   <div class="head desktop-only"><Nav /></div>
   <Archive entries={entries} shuffle empty={entries.length ? '' : 'No entries for this word yet.'}>
-    <Fragment slot="bar"><span class="tag">{word.label}</span></Fragment>
+    <Fragment slot="bar"><HomeLink /><span class="tag">{word.label}</span></Fragment>
   </Archive>
 </Layout>
 <style>

@@ -1,5 +1,6 @@
 ---
 // Search results: same layout as the home page, filtered in the browser.
+import HomeLink from '../components/HomeLink.astro';
 import Layout from '../layouts/Layout.astro';
 import Nav from '../components/Nav.astro';
 import Archive from '../components/Archive.astro';
@@ -7,7 +8,7 @@ import Archive from '../components/Archive.astro';
 <Layout title="Search" backToTop>
   <div class="head desktop-only"><Nav /></div>
   <Archive>
-    <Fragment slot="bar"><span class="query" data-query></span></Fragment>
+    <Fragment slot="bar"><HomeLink /><span class="query" data-query></span></Fragment>
   </Archive>
 </Layout>
 

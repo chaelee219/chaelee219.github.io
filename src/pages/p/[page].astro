@@ -3,7 +3,7 @@
 import Layout from '../../layouts/Layout.astro';
 import VideoPlayer from '../../components/VideoPlayer.astro';
 import BigArrow from '../../components/BigArrow.astro';
-import Arrow from '../../components/Arrow.astro';
+import HomeLink from '../../components/HomeLink.astro';
 import { getEntries, getAllWords, tagLabel, wordSlug, mediaUrl, url } from '../../lib/data';
 
 export async function getStaticPaths() {
@@ -21,7 +21,7 @@ const notes = d.notes;
 ---
 <Layout title={d.title} showTools={false}>
   <div class="home-row">
-    <a class="home" href={url('/')}><Arrow dir="left" /> <span class="btn">Home</span></a>
+    <HomeLink />
   </div>
   <hr class="dashed line" />
 
@@ -63,7 +63,6 @@ const notes = d.notes;
 
 <style>
   .home-row { padding: 9px 0 0 calc(max(170px, (100vw - 1049px) / 2) - 81px); }
-  .home { display: inline-flex; align-items: center; gap: 7px; }
   .line { margin: 8px var(--edge) 0; }
 
   .entry {
