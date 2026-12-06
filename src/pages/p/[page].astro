@@ -75,6 +75,7 @@ const notes = d.notes;
   /* Side columns: note / pager / note stacked, so a long note pushes the pager instead of covering it */
   .gutter { display: grid; grid-template-rows: 1fr auto 1fr; justify-items: start; gap: 24px; padding: 0 30px 0 26px; }
   .gutter.right { padding: 0 26px 0 30px; justify-items: end; }
+  .gutter .note { justify-self: center; width: 104px; }
   .gutter.left .note { grid-row: 1; align-self: start; margin-top: 67px; }
   .gutter .pager { grid-row: 2; }
   .gutter.right .pager { grid-row: 2; }
