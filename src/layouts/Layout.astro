@@ -156,7 +156,8 @@ const definition =
       }
       .tools > * { pointer-events: auto; }
       .photos { display: flex; gap: 10px; opacity: 0.75; }
-      main { padding-top: var(--bar-h); min-height: 70vh; }
+      body { display: flex; flex-direction: column; min-height: 100vh; }
+      main { padding-top: var(--bar-h); flex: 1 0 auto; }
       .menu { display: none; }
 
       .footer { background: var(--yellow); padding: 7px 18px 10px; margin-top: 80px; }

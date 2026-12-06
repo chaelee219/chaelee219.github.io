@@ -27,7 +27,7 @@ const notes = d.notes;
 
   <article class="entry">
     <div class="gutter left">
-      {notes[0] && <p class="note">{notes[0]}</p>}
+      <div class="notes-top">{notes[0] && <p class="note">{notes[0]}</p>}</div>
       {prev && <a class="pager" href={url(`/p/${prev.data.page}/`)} aria-label={`Previous: ${prev.data.title}`}><BigArrow dir="left" /><span>{prev.index}</span></a>}
     </div>
 
@@ -37,7 +37,7 @@ const notes = d.notes;
 
     <div class="gutter right">
       {next && <a class="pager" href={url(`/p/${next.data.page}/`)} aria-label={`Next: ${next.data.title}`}><span>{next.index}</span><BigArrow dir="right" /></a>}
-      {notes.slice(1).map((n) => <p class="note">{n}</p>)}
+      <div class="notes-bottom">{notes.slice(1).map((n) => <p class="note">{n}</p>)}</div>
     </div>
 
     <div class="below">
@@ -72,14 +72,20 @@ const notes = d.notes;
     padding-top: 26px;
   }
   .below { grid-column: 2; }
-  /* Side columns: note / pager / note stacked, so a long note pushes the pager instead of covering it */
-  .gutter { display: grid; grid-template-rows: 1fr auto 1fr; justify-items: start; gap: 24px; padding: 0 30px 0 26px; }
-  .gutter.right { padding: 0 26px 0 30px; justify-items: end; }
-  .gutter .note { justify-self: center; width: 104px; }
-  .gutter.left .note { grid-row: 1; align-self: start; margin-top: 67px; }
-  .gutter .pager { grid-row: 2; }
-  .gutter.right .pager { grid-row: 2; }
-  .gutter.right .note { grid-row: 3; align-self: end; }
+  /* Side columns. They never make the row taller than the video:
+     left note sits near the top, the page number is centred on the video,
+     right note sits at the bottom. A long note flows away from the page number instead of covering it. */
+  .gutter { position: relative; }
+  .gutter .pager { position: absolute; top: calc(50% + 4px); transform: translateY(-50%); }
+  .gutter.left .pager { left: 26px; }
+  .gutter.right .pager { right: 26px; }
+  .notes-top, .notes-bottom { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
+  .notes-top { top: 9px; bottom: calc(50% + 40px); }
+  .notes-top::before { content: ''; flex: 0 1 58px; min-height: 0; }
+  .notes-top .note { flex: none; }
+  .notes-bottom { top: calc(50% + 40px); bottom: 0; }
+  .notes-bottom .note { margin-top: auto; flex: none; }
+  .gutter .note { width: 104px; }
   .note { color: var(--note); max-width: 104px; margin: 0; line-height: 1.15; overflow-wrap: break-word; }
 
   .pager { display: inline-flex; align-items: center; gap: 12px; font-size: 40px; line-height: 1; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
@@ -92,7 +98,7 @@ const notes = d.notes;
 
   .notes-narrow, .pager-narrow { display: none; }
 
-  @media (max-width: 1279px) {
+  @media (max-width: 1023px) {
     .home-row { padding-left: 30px; }
     .entry { grid-template-columns: 1fr; padding: 26px 30px 0; }
     .gutter { display: none; }
