@@ -63,7 +63,7 @@ const definition =
           <li class="menu-step">
             <StepPhoto n={i + 1} />
             <div>
-              <button class="menu-head upper" type="button" aria-expanded="false"><span class="lower step-letter">({"abcde"[i]})</span> {s.label}</button>
+              <button class="menu-head upper" type="button" aria-expanded="false"><span class="lower">(<span class="step-letter">{"abcde"[i]}</span>)</span> {s.label}</button>
               <ul class="menu-words" hidden>
                 {lexicon[s.key].map((w) => (
                   <li><a href={url(`/lexicon/${w.slug}/`)}>{w.label}</a></li>

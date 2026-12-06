@@ -8,7 +8,7 @@ const offsets: Record<string, number> = { prepare: 100, equip: 50, inspect: 0, d
 <nav class="steps" aria-label="Five steps">
   {STEPS.map((s, i) => (
     <div class="step" style={`--offset:${offsets[s.key]}px`}>
-      <button class="step-head upper" type="button" aria-expanded="false"><span class="lower step-letter">({"abcde"[i]})</span> {s.label}</button>
+      <button class="step-head upper" type="button" aria-expanded="false"><span class="lower">(<span class="step-letter">{"abcde"[i]}</span>)</span> {s.label}</button>
       <ul class="words">
         {lexicon[s.key].map((w) => (
           <li><a href={url(`/lexicon/${w.slug}/`)}>{w.label}</a></li>
