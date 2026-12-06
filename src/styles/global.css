@@ -1,10 +1,18 @@
-/* Body font for now: Source Sans 3 (regular only — italic text is slanted by the browser
-   until an italic file is added). To swap fonts later, change this block. */
+/* Body font: Source Sans 3, as two "variable" files that hold every weight
+   from 200 (ExtraLight) to 900 (Black), upright and italic.
+   Any font-weight between 200 and 900 works, e.g. font-weight: 600 for SemiBold. */
 @font-face {
   font-family: 'Breakfall Sans';
-  src: url('/fonts/SourceSans3-Regular.woff2') format('woff2');
+  src: url('/fonts/SourceSans3-Variable.woff2') format('woff2');
   font-style: normal;
-  font-weight: 400;
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Breakfall Sans';
+  src: url('/fonts/SourceSans3-Italic-Variable.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 200 900;
   font-display: swap;
 }
 
