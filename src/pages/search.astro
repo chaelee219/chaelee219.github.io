@@ -1,0 +1,33 @@
+---
+// Search results: same layout as the home page, filtered in the browser.
+import Layout from '../layouts/Layout.astro';
+import Nav from '../components/Nav.astro';
+import Archive from '../components/Archive.astro';
+---
+<Layout title="Search" backToTop>
+  <div class="head desktop-only"><Nav /></div>
+  <Archive>
+    <Fragment slot="bar"><span class="query" data-query></span></Fragment>
+  </Archive>
+</Layout>
+
+<script>
+  const q = (new URLSearchParams(location.search).get('q') || '').trim();
+  document.querySelectorAll<HTMLInputElement>('input[name="q"]').forEach((i) => (i.value = q));
+  const label = document.querySelector<HTMLElement>('[data-query]')!;
+  label.textContent = q ? `“${q}”` : '';
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  document.querySelectorAll<HTMLElement>('[data-grid] > .card').forEach((card) => {
+    const text = card.dataset.search || '';
+    const match = terms.every((t) => text.includes(t));
+    card.hidden = !match;
+    if (match) shown++;
+  });
+  document.querySelector<HTMLElement>('[data-empty]')!.hidden = shown > 0;
+</script>
+
+<style>
+  .head { padding-top: 65px; height: calc(65px + 316px + 196px); }
+  :global(.card[hidden]) { display: none; }
+</style>

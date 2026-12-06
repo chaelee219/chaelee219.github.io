@@ -1,0 +1,43 @@
+---
+// Desktop nav: five steps, staggered. Hover (or keyboard focus) opens each step's word list.
+import { STEPS, getLexicon, url } from '../lib/data';
+const lexicon = getLexicon();
+// Vertical offsets copied from the Figma stagger (px from the top of the nav).
+const offsets: Record<string, number> = { prepare: 100, equip: 50, inspect: 0, disrupt: 300, recover: 200 };
+---
+<nav class="steps" aria-label="Five steps">
+  {STEPS.map((s, i) => (
+    <div class="step" style={`--offset:${offsets[s.key]}px`}>
+      <button class="step-head upper" type="button" aria-expanded="false">({i + 1}) {s.label}</button>
+      <ul class="words">
+        {lexicon[s.key].map((w) => (
+          <li><a href={url(`/lexicon/${w.slug}/`)}>{w.label}</a></li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</nav>
+
+<style>
+  .steps {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, 185px);
+    justify-content: space-between;
+    max-width: 1221px;
+    margin: 0 auto;
+    height: 316px;
+  }
+  .step { position: relative; padding-top: var(--offset); }
+  .step-head { display: inline-block; padding: 0 1px; text-align: left; }
+  .words {
+    display: none;
+    position: absolute; z-index: 30; left: 18px; top: calc(var(--offset) + 16px); padding-top: 11px;
+    min-width: 160px; padding-bottom: 8px;
+    background: var(--bg);
+  }
+  .words a { display: inline-block; padding: 0 1px; }
+  .words a:hover, .words a:focus-visible { background: var(--yellow); }
+  .step:hover .step-head, .step:focus-within .step-head { background: var(--yellow); }
+  .step:hover .words, .step:focus-within .words { display: block; }
+</style>

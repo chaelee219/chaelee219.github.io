@@ -1,0 +1,9 @@
+---
+// The small arrow from the Figma top bar. dir: right | down | up | left
+interface Props { dir?: 'right' | 'down' | 'up' | 'left'; class?: string }
+const { dir = 'right', class: cls = '' } = Astro.props;
+const rot = { right: 0, down: 90, left: 180, up: -90 }[dir];
+---
+<svg class={`arrow ${cls}`} viewBox="0 0 10 10" fill="none" aria-hidden="true" style={`transform: rotate(${rot}deg)`}>
+  <path d="M1.42857 5L7.90049 5M5 8.57142L7.47676 6.09466C8.08133 5.49009 8.08133 4.5099 7.47676 3.90533L5 1.42857" stroke-linecap="square" stroke-linejoin="round" stroke="currentColor"/>
+</svg>

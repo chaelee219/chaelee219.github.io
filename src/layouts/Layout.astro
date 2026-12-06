@@ -1,0 +1,187 @@
+---
+import '../styles/global.css';
+import Arrow from '../components/Arrow.astro';
+import Search from '../components/Search.astro';
+import StepPhoto from '../components/StepPhoto.astro';
+import { STEPS, getLexicon, url } from '../lib/data';
+import site from '../data/site.json';
+
+interface Props {
+  title?: string;
+  description?: string;
+  backToTop?: boolean;
+  searchValue?: string;
+  /** Video pages hide the search and photos under the bar */
+  showTools?: boolean;
+}
+const { title, description, backToTop = false, searchValue = '', showTools = true } = Astro.props;
+const pageTitle = title ? `${title} · Breakfall | 낙법` : 'Breakfall | 낙법';
+const lexicon = getLexicon();
+const definition =
+  'minimizing injuries when falling by distributing impact across the body. It’s not about preventing the fall; it’s about knowing how to respond when you’re inevitably already falling. About developing a method for responding to situations in which I lose control. Graphic design is one of the ways I have learned to respond to uncertainty: collecting information, creating systems, researching, organizing, categorizing, and constructing visual structures to make sense of the world. But what happens when those methods aren’t enough? When something unexpected enters my process? When another person changes my perspective? When I encounter something I cannot categorize? When I have to let go of the structure I carefully built?';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description ?? 'Breakfall | 낙법 — a moving-image archive.'} />
+    <meta property="og:title" content={pageTitle} />
+    <meta name="theme-color" content="#f0db3f" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+  </head>
+  <body>
+    <!-- Top bar (fixed). Desktop shows the full definition; phones show a button that opens the menu. -->
+    <header class="bar" id="bar">
+      <p class="definition desktop-only">
+        <span class="italic">Breakfall</span> | 낙법 <Arrow /> {definition}
+      </p>
+      <button class="bar-toggle mobile-only" type="button" aria-expanded="false" aria-controls="menu" id="menu-open">
+        <span class="italic">Breakfall</span> | 낙법 <Arrow />
+      </button>
+      <hr class="dashed bar-line" />
+    </header>
+
+    {showTools && (
+      <div class="tools desktop-only">
+        <Search value={searchValue} />
+        <div class="photos">{[1, 2, 3, 4, 5].map((n) => <StepPhoto n={n} />)}</div>
+      </div>
+    )}
+
+    <!-- Phone menu -->
+    <div class="menu" id="menu" hidden>
+      <div class="menu-top">
+        <button class="bar-toggle" type="button" id="menu-close" aria-label="Close menu">
+          <span class="italic">Breakfall</span> | 낙법 <Arrow dir="down" />
+        </button>
+        <hr class="dashed bar-line" />
+      </div>
+      <ul class="menu-steps">
+        {STEPS.map((s, i) => (
+          <li class="menu-step">
+            <StepPhoto n={i + 1} />
+            <div>
+              <button class="menu-head upper" type="button" aria-expanded="false">({i + 1}) {s.label}</button>
+              <ul class="menu-words" hidden>
+                {lexicon[s.key].map((w) => (
+                  <li><a href={url(`/lexicon/${w.slug}/`)}>{w.label}</a></li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="menu-definition"><span class="italic">Breakfall</span> | 낙법 <Arrow /> {definition}</p>
+    </div>
+
+    <main id="top">
+      {showTools && <div class="mobile-search mobile-only"><Search value={searchValue} /></div>}
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <hr class="dashed" />
+      <ul>
+        <li class="italic">Breakfall | 낙법</li>
+        {site.footer.map((t) => <li>{t}</li>)}
+        {site.readMoreLink && <li><a href={site.readMoreLink} target="_blank" rel="noopener">Read more about this project <Arrow /></a></li>}
+      </ul>
+    </footer>
+
+    {backToTop && (
+      <a class="to-top" href="#top" aria-label="Back to top">
+        <svg width="33" height="33" viewBox="0 0 33 33" fill="none" aria-hidden="true">
+          <rect width="33" height="33" fill="#F0DB3F" />
+          <path d="M16.4285 29.5715L16.4285 6.79022M3.85702 17L12.5753 8.28174C14.7034 6.15366 18.1537 6.15366 20.2817 8.28174L29 17" stroke-linejoin="round" stroke="#4E443A" />
+        </svg>
+      </a>
+    )}
+
+    <script>
+      // Keep the page content below the fixed bar, whatever its height.
+      const bar = document.getElementById('bar')!;
+      const setBar = () => document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+      new ResizeObserver(setBar).observe(bar);
+      setBar();
+
+      // Phone menu
+      const menu = document.getElementById('menu')!;
+      const openBtn = document.getElementById('menu-open')!;
+      const closeBtn = document.getElementById('menu-close')!;
+      const setMenu = (open: boolean) => {
+        menu.hidden = !open;
+        openBtn.setAttribute('aria-expanded', String(open));
+        document.body.classList.toggle('menu-open', open);
+      };
+      openBtn.addEventListener('click', () => setMenu(true));
+      closeBtn.addEventListener('click', () => setMenu(false));
+      menu.querySelectorAll<HTMLButtonElement>('.menu-head').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const list = btn.nextElementSibling as HTMLElement;
+          const open = list.hidden;
+          list.hidden = !open;
+          btn.setAttribute('aria-expanded', String(open));
+          btn.classList.toggle('on', open);
+        });
+      });
+
+      // Desktop nav: also open on tap for touch screens / tablets
+      document.querySelectorAll<HTMLButtonElement>('.step-head').forEach((btn) => {
+        btn.addEventListener('click', () => btn.focus());
+      });
+    </script>
+
+    <style is:global>
+      .mobile-only { display: none !important; }
+      .bar {
+        position: fixed; inset: 0 0 auto 0; z-index: 50;
+        background: var(--yellow);
+        padding: 10px 17px 8px;
+      }
+      .definition { margin: 0; }
+      .bar-line { margin: 6px 1px 0; }
+      .tools {
+        position: fixed; z-index: 40; right: 109px; top: calc(var(--bar-h) + 12px);
+        display: flex; flex-direction: column; align-items: flex-end; gap: 33px;
+        pointer-events: none;
+      }
+      .tools > * { pointer-events: auto; }
+      .photos { display: flex; gap: 10px; opacity: 0.75; }
+      main { padding-top: var(--bar-h); min-height: 70vh; }
+      .menu { display: none; }
+
+      .footer { background: var(--yellow); padding: 7px 18px 22px; margin-top: 80px; }
+      .footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 50px; padding-top: 8px; }
+
+      .to-top { position: fixed; z-index: 45; right: 38px; bottom: 24px; }
+
+      @media (max-width: 767px) {
+        .desktop-only { display: none !important; }
+        .mobile-only { display: block !important; }
+        .bar { height: 92px; padding: 0 26px; display: flex; flex-direction: column; justify-content: flex-end; }
+        .bar-toggle { display: inline-flex !important; align-items: center; gap: 4px; padding: 4px 0; }
+        .bar-line { margin: 4px 0 5px; }
+        .mobile-search { display: flex !important; justify-content: flex-end; padding: 43px 17px 45px 26px; }
+        .menu:not([hidden]) {
+          display: block; position: fixed; inset: 0; z-index: 60; overflow-y: auto;
+          background: var(--yellow); padding: 0 26px 40px;
+        }
+        .menu-top { height: 92px; display: flex; flex-direction: column; justify-content: flex-end; }
+        .menu-steps { margin-top: 50px; display: grid; gap: 9px; }
+        .menu-step { display: grid; grid-template-columns: 62px 1fr; gap: 29px; align-items: start; }
+        .menu-step .photo { opacity: 1; }
+        .menu-head { padding: 0 1px; margin-top: 23px; text-align: left; }
+        .menu-head.on { background: var(--bg); }
+        .menu-words { margin: 10px 0 8px 14px; }
+        .menu-words a { display: inline-block; padding: 1px; }
+        .menu-words a:active, .menu-words a:hover { background: var(--bg); }
+        .menu-definition { margin: 90px 0 0; max-width: 340px; }
+        body.menu-open { overflow: hidden; }
+        .footer ul { flex-direction: column; align-items: center; gap: 2px; }
+        .to-top { right: 27px; bottom: 20px; }
+      }
+    </style>
+  </body>
+</html>

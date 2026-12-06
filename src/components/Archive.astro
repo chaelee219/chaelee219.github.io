@@ -1,0 +1,51 @@
+---
+// The catalogue grid used on the home, lexicon and search pages.
+// The "bar" slot holds what sits above the dashed line (sort options, a tag, or the search words).
+import Card from './Card.astro';
+import { getEntries, getAllWords, tagLabel } from '../lib/data';
+interface Props { entries?: Awaited<ReturnType<typeof getEntries>>; shuffle?: boolean; empty?: string }
+const all = Astro.props.entries ?? (await getEntries());
+const { shuffle = false, empty = '' } = Astro.props;
+const words = await getAllWords();
+const searchText = (e: (typeof all)[number]) =>
+  [e.data.title, e.data.titleKo, e.data.step, `pg.${e.data.page}`, ...e.data.tags.map((t) => tagLabel(t, words)), ...e.data.notes]
+    .filter(Boolean).join(' ').toLowerCase();
+---
+<section class="archive">
+  <div class="wrap archive-bar">
+    <slot name="bar" />
+  </div>
+  <hr class="dashed archive-line" />
+  <div class="wrap">
+    <div class="grid" data-grid data-shuffle={shuffle ? '' : undefined}>
+      {all.map((e) => <Card entry={e} searchText={searchText(e)} />)}
+    </div>
+    <p class="empty" data-empty hidden={all.length > 0 && !empty}>{empty || 'no search results'}</p>
+    <slot />
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-grid][data-shuffle]').forEach((grid) => {
+    const cards = [...grid.children] as HTMLElement[];
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    cards.forEach((c) => grid.appendChild(c));
+  });
+</script>
+
+<style>
+  .wrap { max-width: calc(var(--content) + 60px); margin: 0 auto; padding: 0 30px; }
+  .archive-bar { min-height: 17px; display: flex; align-items: flex-end; gap: 22px; }
+  .archive-line { margin: 8px var(--edge) 46px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 30px; }
+  .empty { margin: 0; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 767px) {
+    .wrap { padding: 0 26px; }
+    .archive-line { margin: 9px 26px 11px; }
+    .grid { grid-template-columns: 1fr; gap: 20px; }
+  }
+</style>

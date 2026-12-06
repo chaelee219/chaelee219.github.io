@@ -1,0 +1,112 @@
+---
+// One page per insert, at /p/<book page>/  — these are the addresses on the NFC tags.
+import Layout from '../../layouts/Layout.astro';
+import VideoPlayer from '../../components/VideoPlayer.astro';
+import BigArrow from '../../components/BigArrow.astro';
+import Arrow from '../../components/Arrow.astro';
+import { getEntries, getAllWords, tagLabel, wordSlug, mediaUrl, url } from '../../lib/data';
+
+export async function getStaticPaths() {
+  const entries = await getEntries();
+  return entries.map((entry, i) => ({
+    params: { page: String(entry.data.page) },
+    props: { entry, prev: entries[i - 1] ?? null, next: entries[i + 1] ?? null },
+  }));
+}
+
+const { entry, prev, next } = Astro.props;
+const d = entry.data;
+const words = await getAllWords();
+const notes = d.notes;
+---
+<Layout title={d.title} showTools={false}>
+  <div class="home-row">
+    <a class="home" href={url('/')}><Arrow dir="left" /> <span class="btn">Home</span></a>
+  </div>
+  <hr class="dashed line" />
+
+  <article class="entry">
+    <div class="gutter left">
+      {notes[0] && <p class="note">{notes[0]}</p>}
+      {prev && <a class="pager" href={url(`/p/${prev.data.page}/`)} aria-label={`Previous: ${prev.data.title}`}><BigArrow dir="left" /><span>{prev.index}</span></a>}
+    </div>
+
+    <div class="video">
+      <VideoPlayer src={mediaUrl(d.video)} poster={mediaUrl(d.thumbnail)} source={d.source} label={`pg.${d.page}`} number={entry.index} />
+    </div>
+
+    <div class="gutter right">
+      {next && <a class="pager" href={url(`/p/${next.data.page}/`)} aria-label={`Next: ${next.data.title}`}><span>{next.index}</span><BigArrow dir="right" /></a>}
+      {notes.slice(1).map((n) => <p class="note">{n}</p>)}
+    </div>
+
+    <div class="below">
+      <div class="meta">
+        <h1 class="title upper">{d.title}{d.titleKo && <><br />{d.titleKo}</>}</h1>
+        <p class="where">pg.{d.page}<br /><span class="upper">{d.step}</span></p>
+      </div>
+      {d.tags.length > 0 && (
+        <ul class="tags">
+          {d.tags.map((t) => <li><a class="tag" href={url(`/lexicon/${wordSlug(t)}/`)}>{tagLabel(t, words)}</a></li>)}
+        </ul>
+      )}
+      <div class="notes-narrow">
+        {notes.map((n) => <p class="note">{n}</p>)}
+      </div>
+      <nav class="pager-narrow" aria-label="Other entries">
+        {prev ? <a class="pager" href={url(`/p/${prev.data.page}/`)}><BigArrow dir="left" /><span>{prev.index}</span></a> : <span></span>}
+        {next ? <a class="pager" href={url(`/p/${next.data.page}/`)}><span>{next.index}</span><BigArrow dir="right" /></a> : <span></span>}
+      </nav>
+    </div>
+  </article>
+</Layout>
+
+<style>
+  .home-row { padding: 9px 0 0 calc(max(150px, (100vw - var(--content)) / 2) - 17px); }
+  .home { display: inline-flex; align-items: center; gap: 7px; }
+  .line { margin: 8px var(--edge) 0; }
+
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(0, var(--content)) minmax(150px, 1fr);
+    padding-top: 26px;
+  }
+  .below { grid-column: 2; }
+  .gutter { position: relative; padding: 9px 18px 0; }
+  .gutter .pager { position: absolute; top: calc(50% + 4px); transform: translateY(-50%); }
+  .gutter.left .pager { left: 18px; }
+  .gutter.right .pager { right: 18px; }
+  .gutter.left .note { margin-top: 46px; }
+  .gutter.right .note { position: absolute; right: 18px; bottom: 0; }
+  .note { color: var(--note); max-width: 130px; margin: 0; line-height: 1.15; }
+
+  .pager { display: inline-flex; align-items: center; gap: 12px; font-size: 40px; line-height: 1; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+  .pager:hover { color: #000; }
+
+  .meta { display: flex; justify-content: space-between; gap: 16px; margin-top: 11px; }
+  .title { font: inherit; margin: 0; text-decoration: underline; text-underline-offset: 2px; }
+  .where { margin: 0; text-align: right; flex: none; }
+  .tags { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px 26px; margin-top: 26px; }
+
+  .notes-narrow, .pager-narrow { display: none; }
+
+  @media (max-width: 1279px) {
+    .home-row { padding-left: 30px; }
+    .entry { grid-template-columns: 1fr; padding: 26px 30px 0; }
+    .gutter { display: none; }
+    .below { grid-column: 1; }
+    .notes-narrow { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
+    .notes-narrow .note { max-width: 260px; }
+    .notes-narrow .note:nth-child(even) { align-self: end; justify-self: end; }
+    .pager-narrow { display: flex; justify-content: space-between; margin-top: 90px; }
+  }
+  @media (max-width: 767px) {
+    .home-row { padding: 12px 26px 0; }
+    .line { margin: 5px 26px 0; }
+    .entry { padding: 12px 26px 0; }
+    .tags { grid-template-columns: repeat(3, 1fr); gap: 6px 10px; margin-top: 18px; }
+    .notes-narrow { gap: 23px; margin-top: 39px; }
+    .notes-narrow .note { max-width: 162px; }
+    .pager-narrow { margin-top: 100px; }
+  }
+</style>

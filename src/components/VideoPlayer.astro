@@ -1,0 +1,70 @@
+---
+// 16:9 video with the blue PLAY/PAUSE and SOURCE buttons.
+// Buttons show when the page opens, fade out, and come back for 5 seconds when the video is tapped.
+// Videos have sound, so nothing plays until the reader presses PLAY.
+import Plate from './Plate.astro';
+import Arrow from './Arrow.astro';
+interface Props { src?: string; poster?: string; source?: string; label?: string; number?: number | string }
+const { src = '', poster = '', source = '', label = '', number } = Astro.props;
+---
+<div class="player" data-player>
+  {number !== undefined && <span class="num">{number}</span>}
+  <div class="frame">
+    {src ? (
+      <video src={src} poster={poster || undefined} preload="metadata" playsinline></video>
+    ) : poster ? (
+      <img src={poster} alt="" />
+    ) : (
+      <Plate label={label} kind="Video" />
+    )}
+    <div class="controls">
+      {src && <button class="btn play" type="button" data-play>Play</button>}
+      {source && <a class="source" href={source} target="_blank" rel="noopener"><span class="btn">Source</span> <Arrow /></a>}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-player]').forEach((player) => {
+    const video = player.querySelector('video');
+    const play = player.querySelector<HTMLButtonElement>('[data-play]');
+    let timer: number | undefined;
+    const show = (ms = 5000) => {
+      player.classList.add('show');
+      clearTimeout(timer);
+      timer = window.setTimeout(() => player.classList.remove('show'), ms);
+    };
+    show(3000);
+    player.querySelector('.frame')!.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('.controls a, .controls button')) return;
+      show();
+    });
+    if (video && play) {
+      play.addEventListener('click', () => {
+        if (video.paused) video.play(); else video.pause();
+        show();
+      });
+      video.addEventListener('play', () => (play.textContent = 'Pause'));
+      video.addEventListener('pause', () => (play.textContent = 'Play'));
+      video.addEventListener('ended', () => { play.textContent = 'Play'; show(); });
+    }
+  });
+</script>
+
+<style>
+  .player { position: relative; padding-top: 9px; }
+  .num {
+    position: absolute; top: 0; right: 0; z-index: 2;
+    min-width: 17px; height: 17px; padding: 0 3px; background: var(--yellow); text-align: center; line-height: 17px;
+  }
+  .frame { position: relative; aspect-ratio: 16 / 9; background: #d9d9d9; overflow: hidden; cursor: pointer; }
+  .frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 2px var(--yellow); }
+  .frame video, .frame img { width: 100%; height: 100%; object-fit: cover; }
+  .controls {
+    position: absolute; left: 18px; right: 12px; bottom: 12px; z-index: 3;
+    display: flex; justify-content: space-between; align-items: center;
+    opacity: 0; transition: opacity 0.6s ease; pointer-events: none;
+  }
+  .player.show .controls { opacity: 1; pointer-events: auto; }
+  .source { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+</style>

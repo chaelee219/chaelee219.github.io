@@ -1,0 +1,23 @@
+---
+// One page per lexicon word, e.g. /lexicon/archive/ — lists every entry tagged with it.
+import Layout from '../../layouts/Layout.astro';
+import Nav from '../../components/Nav.astro';
+import Archive from '../../components/Archive.astro';
+import { getEntries, getAllWords, wordSlug } from '../../lib/data';
+
+export async function getStaticPaths() {
+  const words = await getAllWords();
+  return words.filter((w) => w.slug).map((word) => ({ params: { slug: word.slug }, props: { word } }));
+}
+const { word } = Astro.props;
+const entries = (await getEntries()).filter((e) => e.data.tags.some((t) => wordSlug(t) === word.slug));
+---
+<Layout title={word.label} backToTop>
+  <div class="head desktop-only"><Nav /></div>
+  <Archive entries={entries} shuffle empty={entries.length ? '' : 'No entries for this word yet.'}>
+    <Fragment slot="bar"><span class="tag">{word.label}</span></Fragment>
+  </Archive>
+</Layout>
+<style>
+  .head { padding-top: 65px; height: calc(65px + 316px + 196px); }
+</style>

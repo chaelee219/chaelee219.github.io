@@ -1,0 +1,15 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Arrow from '../components/Arrow.astro';
+import { url } from '../lib/data';
+---
+<Layout title="Not found" showTools={false}>
+  <div class="nf">
+    <p class="upper">This page is not in the archive.</p>
+    <a href={url('/')}><Arrow dir="left" /> <span class="btn">Home</span></a>
+  </div>
+</Layout>
+<style>
+  .nf { padding: 120px 30px; display: grid; gap: 16px; justify-items: start; max-width: 1275px; margin: 0 auto; }
+  .nf p { margin: 0; }
+</style>

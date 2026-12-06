@@ -1,0 +1,73 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+export type Entry = CollectionEntry<'entries'>;
+
+export const STEPS = [
+  { key: 'prepare', label: 'Prepare' },
+  { key: 'equip', label: 'Equip' },
+  { key: 'inspect', label: 'Inspect' },
+  { key: 'disrupt', label: 'Disrupt' },
+  { key: 'recover', label: 'Recover' },
+] as const;
+
+/** All entries in book order (by page). `index` is the number shown in the yellow box. */
+export async function getEntries() {
+  const all = await getCollection('entries');
+  return all
+    .sort((a, b) => a.data.page - b.data.page)
+    .map((e, i) => ({ ...e, index: i + 1 }));
+}
+
+/** "archive 보관소" -> "archive". Used for addresses (/lexicon/archive/) and matching tags. */
+export function wordSlug(word: string) {
+  return word.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9\-가-힣]/g, '');
+}
+
+export type LexiconWord = { slug: string; label: string };
+
+// Each step's word list is a plain text file in src/data/lexicon/.
+const lists = import.meta.glob('../data/lexicon/*.txt', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+export function getLexicon(): Record<string, LexiconWord[]> {
+  const out: Record<string, LexiconWord[]> = {};
+  for (const step of STEPS) {
+    const file = Object.keys(lists).find((k) => k.includes(`-${step.key}.txt`));
+    const text = file ? lists[file] : '';
+    out[step.key] = text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'))
+      .map((label) => ({ slug: wordSlug(label), label }));
+  }
+  return out;
+}
+
+/** Every lexicon word (from the lists and from entry tags), one per slug. */
+export async function getAllWords(): Promise<LexiconWord[]> {
+  const map = new Map<string, LexiconWord>();
+  for (const words of Object.values(getLexicon())) for (const w of words) if (!map.has(w.slug)) map.set(w.slug, w);
+  for (const e of await getEntries()) for (const t of e.data.tags) {
+    const slug = wordSlug(t);
+    if (slug && !map.has(slug)) map.set(slug, { slug, label: t });
+  }
+  return [...map.values()];
+}
+
+/** Label to show for a tag: the full "english 한국어" from the lists when available. */
+export function tagLabel(tag: string, words: LexiconWord[]) {
+  const slug = wordSlug(tag);
+  return words.find((w) => w.slug === slug)?.label ?? tag;
+}
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+/** "p10.mp4" -> "/media/p10.mp4"; full links are left as they are. */
+export function mediaUrl(value?: string) {
+  if (!value) return '';
+  if (/^https?:\/\//.test(value)) return value;
+  return `${base}/media/${value.replace(/^\/+/, '')}`;
+}
+
+export function url(path: string) {
+  return `${base}${path}`;
+}

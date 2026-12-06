@@ -1,0 +1,19 @@
+# Lexicon words for prepare. One word per line: English, a space, then Korean.
+# Lines starting with # are ignored. Paste your final list below.
+archive 보관소
+associate 연관짓다
+absorb 흡수하다
+block 막기
+boundary 경계
+breakfall 낙법
+calendar 달력
+certainty 확실성
+collect 수집하다
+connect 연결하다
+color 색깔
+control 통제하다
+emotions 감정
+energy 기력
+error 오류
+expect 기대하다
+extinguish 박멸하다

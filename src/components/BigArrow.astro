@@ -1,0 +1,7 @@
+---
+interface Props { dir?: 'left' | 'right' }
+const { dir = 'left' } = Astro.props;
+---
+<svg width="24" height="26" viewBox="0 0 24 26" fill="none" aria-hidden="true" style={dir === 'right' ? 'transform: scaleX(-1)' : ''}>
+  <path d="M23.3857 12.925L0.604424 12.925M10.8142 25.4965L2.09595 16.7783C-0.0321285 14.6502 -0.0321287 11.1999 2.09595 9.0718L10.8142 0.353546" stroke-linejoin="round" stroke="currentColor"/>
+</svg>

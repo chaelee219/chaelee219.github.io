@@ -1,0 +1,41 @@
+---
+import Plate from './Plate.astro';
+import { mediaUrl, url, type Entry } from '../lib/data';
+interface Props { entry: Entry & { index: number }; searchText?: string }
+const { entry, searchText = '' } = Astro.props;
+const d = entry.data;
+const thumb = mediaUrl(d.thumbnail);
+---
+<a class="card" href={url(`/p/${d.page}/`)} data-title={d.title.toLowerCase()} data-page={d.page} data-search={searchText}>
+  <span class="num">{entry.index}</span>
+  <span class="media">
+    {thumb ? <img src={thumb} alt="" loading="lazy" /> : <Plate label={`pg.${d.page}`} kind="Still" />}
+  </span>
+  <span class="meta">
+    <span class="title upper">{d.title}{d.titleKo && <><br />{d.titleKo}</>}</span>
+    <span class="where"><span>pg.{d.page}</span><br /><span class="upper">{d.step}</span></span>
+  </span>
+</a>
+<style>
+  .card { position: relative; display: block; padding-top: 9px; }
+  .num {
+    position: absolute; top: 0; right: 0; z-index: 2;
+    min-width: 17px; height: 17px; padding: 0 3px;
+    background: var(--yellow); text-align: center; line-height: 17px;
+  }
+  .media {
+    position: relative; display: block; aspect-ratio: 16 / 9;
+    background: #d9d9d9; overflow: hidden;
+  }
+  .media::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 0 1px var(--yellow);
+  }
+  .card:hover .media::after, .card:focus-visible .media::after, .card:active .media::after {
+    box-shadow: inset 0 0 0 2px var(--yellow);
+  }
+  .media img { width: 100%; height: 100%; object-fit: cover; }
+  .meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 11px; }
+  .title { text-decoration: underline; text-underline-offset: 2px; }
+  .where { text-align: right; flex: none; }
+</style>

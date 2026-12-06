@@ -1,0 +1,25 @@
+---
+import { url } from '../lib/data';
+interface Props { value?: string }
+const { value = '' } = Astro.props;
+---
+<form class="search" action={url('/search/')} method="get" role="search">
+  <svg class="search-icon" width="19" height="19" viewBox="0 0 19 19" fill="none" aria-hidden="true">
+    <circle cx="7.95737" cy="7.95737" r="3.5" stroke="currentColor"/>
+    <line x1="10.1492" y1="10.2669" x2="14.6769" y2="14.7946" stroke="currentColor"/>
+  </svg>
+  <label class="visually-hidden" for="q">Search</label>
+  <input id="q" name="q" type="search" value={value} placeholder="Search title, tags, keywords..." autocomplete="off" />
+</form>
+<style>
+  .search { display: flex; align-items: flex-end; gap: 0; width: 208px; }
+  .search-icon { flex: none; margin-bottom: -3px; }
+  input {
+    flex: 1; min-width: 0; font: inherit; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 0.75px solid var(--ink);
+    border-radius: 0; padding: 0 0 1px; outline: none; -webkit-appearance: none; appearance: none;
+  }
+  input::placeholder { color: var(--hint); opacity: 1; }
+  input:focus::placeholder { color: transparent; }
+  input::-webkit-search-cancel-button { -webkit-appearance: none; }
+</style>
