@@ -12,8 +12,7 @@ import site from '../data/site.json';
 
   <Archive shuffle>
     <Fragment slot="bar">
-      <span class="sort-label btn desktop-only">Sort</span>
-      <Arrow class="desktop-only" />
+      <span class="sort-label"><span class="btn">Sort</span><Arrow /></span>
       <button class="sort upper" type="button" data-sort="title" data-state="off">Name<Arrow dir="down" class="sort-arrow" /></button>
       <button class="sort upper" type="button" data-sort="page" data-state="off">Page<Arrow dir="down" class="sort-arrow" /></button>
     </Fragment>
@@ -53,12 +52,13 @@ import site from '../data/site.json';
 
 <style>
   .head { padding-top: 65px; height: calc(65px + 316px + 196px); }
-  .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0 1px; }
-  .sort :global(.sort-arrow) { visibility: hidden; }
+  /* Matches Figma: [SORT] → , then NAME and PAGE 25px apart. The arrow after an active option
+     sits outside the word, so turning a sort on or off never shifts anything. */
+  .sort-label { display: inline-flex; align-items: center; gap: 5px; width: 70px; pointer-events: none; }
+  .sort { position: relative; display: inline-flex; align-items: center; padding: 0 1px; margin-right: 3px; }
+  .sort :global(.sort-arrow) { position: absolute; left: calc(100% + 2px); top: 3px; visibility: hidden; }
   .sort[data-state='down'] :global(.sort-arrow) { visibility: visible; transform: rotate(90deg) !important; }
   .sort[data-state='up'] :global(.sort-arrow) { visibility: visible; transform: rotate(-90deg) !important; }
-  .sort[data-state='down'], .sort[data-state='up'] { background: var(--blue); }
-  .sort-label { pointer-events: none; }
   .featured { margin-top: 20px; }
   @media (max-width: 767px) {
     .featured { margin-top: 20px; }
