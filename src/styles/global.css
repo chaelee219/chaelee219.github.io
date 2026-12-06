@@ -1,18 +1,10 @@
-/* ------------------------------------------------------------------
-   Fonts. Akkurat is used when it is installed on the viewer's computer
-   (local), or once the licensed web font files are added to public/fonts/.
-   To change fonts later, edit only this block and --font below.
-------------------------------------------------------------------- */
+/* Body font for now: Source Sans 3 (regular only — italic text is slanted by the browser
+   until an italic file is added). To swap fonts later, change this block. */
 @font-face {
   font-family: 'Breakfall Sans';
-  src: local('Akkurat'), local('Akkurat-Regular'), url('/fonts/Akkurat.woff2') format('woff2');
+  src: url('/fonts/SourceSans3-Regular.woff2') format('woff2');
   font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Breakfall Sans';
-  src: local('Akkurat-Italic'), local('Akkurat Italic'), url('/fonts/Akkurat-Italic.woff2') format('woff2');
-  font-style: italic;
+  font-weight: 400;
   font-display: swap;
 }
 
