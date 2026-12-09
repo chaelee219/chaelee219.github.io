@@ -109,7 +109,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         stage.style.setProperty('--stage-h', H + 'px');
         stage.style.setProperty('--piece', Math.max(0.5, Math.min(2.2, unit / 330)) + '');
         thoughts.forEach((t) => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; });
-        if (ended) home(); else clampBottle();
+        if (ended) { home(); placeDone(); } else clampBottle();
       }
 
       // The bottle's resting place: bottom right corner
@@ -118,6 +118,33 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         p.x = W - m - bottleW * (1 - NOZZLE.x);
         p.y = H - m - bottleH * (1 - NOZZLE.y);
         clampBottle();
+      }
+
+      // Finish screen: centre the picture + text, but keep it clear of the bottle in its corner.
+      // Tries the whole area first, then the area above the bottle or left of it (whichever gives more room).
+      function placeDone() {
+        const gap = 12;
+        const bl = p.x - NOZZLE.x * bottleW, bt = p.y - NOZZLE.y * bottleH;
+        const areas = [
+          [0, top, W, H],                 // whole area under the banner
+          [0, top, W, bt - gap],          // above the bottle
+          [0, top, bl - gap, H],          // left of the bottle
+        ];
+        const fits = (a: number[]) => {
+          const [l, t, r, b] = a;
+          done.style.inset = `${t}px ${W - r}px ${H - b}px ${l}px`;
+          done.style.setProperty('--avail-h', Math.max(0, b - t) + 'px');
+          done.style.setProperty('--avail-w', Math.max(0, r - l) + 'px');
+          const kids = [...done.children] as HTMLElement[];
+          const rs = kids.map((k) => k.getBoundingClientRect());
+          const s0 = stage.getBoundingClientRect();
+          const box = { l: Math.min(...rs.map((x) => x.left)) - s0.left, t: rs[0].top - s0.top, r: Math.max(...rs.map((x) => x.right)) - s0.left, b: rs[rs.length - 1].bottom - s0.top };
+          const clear = box.r < bl - 4 || box.b < bt - 4;
+          return { clear, size: rs[0].height };
+        };
+        if (fits(areas[0]).clear) return;
+        const up = fits(areas[1]), left = fits(areas[2]);
+        fits(up.size >= left.size ? areas[1] : areas[2]);
       }
 
       function clampBottle() {
@@ -223,6 +250,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         bottle.classList.add('homing');
         home();
         done.hidden = false;
+        placeDone();
       }
 
       function startSpray() {
@@ -444,7 +472,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       .stage.mini { cursor: auto !important; }
       .done .btn { pointer-events: auto; }
       .done-text { margin: 0; font-size: calc(var(--size) * 2); }
-      .headache { height: min(400px, 52vmin, calc((var(--stage-h, 100vh) - var(--top, 0px)) * 0.62)); width: auto; }
+      .headache { height: min(400px, 52vmin, calc(var(--avail-h, 60vh) * 0.62), calc(var(--avail-w, 60vw) * 0.9 * 404 / 342)); width: auto; }
       .drift { transition: opacity 0.5s ease; }
       .drift.off { opacity: 0; }
       .bottle.homing { transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.3, 1); }
