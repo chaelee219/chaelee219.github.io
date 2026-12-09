@@ -23,8 +23,8 @@ import art from '../../data/play/gamgamgam.svg?raw';
 const START = ['지금!', '당장!', '터치!'];
 // the yellow phone number that slides right to left behind the poster
 const PHONE_NUMBER = '838-200-3608';
-const TICKER_ROWS = 12;   // how many rows fill the background
-const TICKER_REPEAT = 8;  // how many numbers in each half of a row (enough to cross a wide screen)
+// drawn as one wide picture 100 units tall: digits 93 units tall (Do Hyeon digits are 0.70 of the font size)
+const T = { size: 133, base: 96.5, num: 833, phone: 101, gap: 18, item: 1030 };
 const fonts = [
   ['GG DoHyeon', 'dohyeon'],
   ['GG YeonSung', 'yeonsung'],
@@ -59,15 +59,14 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
         </symbol>
       </svg>
       <div class="ticker" aria-hidden="true">
-        {Array.from({ length: TICKER_ROWS }, (_, r) => (
-          <div class="row" style={`--r:${r}`}>
-            <div class="track">
-              {Array.from({ length: TICKER_REPEAT * 2 }, () => (
-                <span class="num"><svg class="ph"><use href="#gg-phone" /></svg>{PHONE_NUMBER}</span>
-              ))}
-            </div>
-          </div>
-        ))}
+        <svg class="track" viewBox={`0 0 ${T.item * 2} 100`} preserveAspectRatio="xMinYMid meet">
+          {[0, 1].map((i) => (
+            <g transform={`translate(${i * T.item} 0)`}>
+              <use href="#gg-phone" x="0" y={T.base - T.phone * (21.5 / 23)} width={T.phone} height={T.phone * (21.5 / 23)} />
+              <text x={T.phone + T.gap} y={T.base} font-size={T.size} textLength={T.num} lengthAdjust="spacingAndGlyphs">{PHONE_NUMBER}</text>
+            </g>
+          ))}
+        </svg>
       </div>
 
       <!-- two animated gradients the art borrows (magenta block + green bar) -->
@@ -246,17 +245,14 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
       .stage.on { animation: sky calc(var(--b) * 16) linear infinite; }
       @keyframes sky { to { background-position: 400% 0; } }
       /* background ticker: yellow phone numbers sliding right to left, forever */
-      .ticker {
-        position: absolute; inset: 0; z-index: 0; overflow: hidden;
-        display: flex; flex-direction: column; justify-content: space-around;
-        color: #fff200; font: 400 min(100vh / 15, 100vw / 13) / 1 'GG DoHyeon', sans-serif; pointer-events: none;
+      .ticker { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+      .ticker .track {
+        position: absolute; left: 0; top: 0; height: 100%; width: auto; aspect-ratio: 2060 / 100;
+        fill: #fff200; font-family: 'GG DoHyeon', sans-serif;
+        animation: slide calc(var(--b) * 16) linear infinite; animation-play-state: paused;
       }
-      .ticker .row { white-space: nowrap; }
-      .ticker .track { display: inline-flex; animation: slide calc(var(--b) * 32) linear infinite; animation-delay: calc(var(--r) * var(--b) * -3.7); animation-play-state: paused; }
       .on .ticker .track { animation-play-state: running; }
       @keyframes slide { to { transform: translateX(-50%); } }
-      .ticker .num { display: inline-flex; align-items: center; gap: 0.25em; padding-right: 1.1em; }
-      .ticker .ph { width: 1.1em; height: 1.03em; fill: currentColor; flex: none; }
       .frame, .start { z-index: 2; }
       .home { position: absolute; z-index: 5; top: 14px; left: 17px; color: #fff; }
       .home .btn { color: inherit; }
