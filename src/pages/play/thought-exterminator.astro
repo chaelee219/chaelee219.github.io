@@ -40,7 +40,7 @@ const B = art.bottle;
     <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
   </head>
   <body>
-    <div class="stage" id="stage" data-thoughts={JSON.stringify(thoughts)} data-snd-spray={url('/play/thought-exterminator/spray.mp3')} data-snd-gameover={url('/play/thought-exterminator/gameover.mp3')}>
+    <div class="stage" id="stage" data-thoughts={JSON.stringify(thoughts)} data-snd-spray={url('/play/thought-exterminator/spray.mp3')} data-snd-gameover={url('/play/thought-exterminator/gameover.mp3')} data-snd-success={url('/play/thought-exterminator/success.mp3')}>
       <header class="banner" id="banner">
         <div class="home"><HomeLink /></div>
         <h1 class="title" aria-label="잡생각 박멸제" set:html={piece('header')} />
@@ -90,23 +90,26 @@ const B = art.bottle;
       const doneText = document.getElementById('done-text')!;
       let left = SPRAYS;
 
-      // ---------- sound: Lucy's spray (spray.mp3) on every spray, gameover.mp3 when the bottle runs dry ----------
+      // ---------- sound: Lucy's spray.mp3 on every spray, her success.mp3 when every thought is gone, gameover.mp3 when the bottle runs dry ----------
       const AC = window.AudioContext || (window as any).webkitAudioContext;
       const ac: AudioContext | null = AC ? new AC() : null;
       const sounds: Record<string, AudioBuffer> = {};
-      if (ac) for (const k of ['spray', 'gameover']) {
+      if (ac) for (const k of ['spray', 'gameover', 'success']) {
         fetch(stage.dataset['snd' + k[0].toUpperCase() + k.slice(1)]!)
           .then((r) => r.arrayBuffer())
           .then((b) => new Promise<AudioBuffer>((ok, no) => ac.decodeAudioData(b, ok, no)))
           .then((d) => { sounds[k] = d; })
           .catch(() => {});
       }
+      const VOLUME: Record<string, number> = { spray: 1, success: 1, gameover: 0.35 }; // game-over jingle turned down
       function play(k: string) {
         if (!ac || !sounds[k]) return;
         unlock();
         const src = ac.createBufferSource();
         src.buffer = sounds[k];
-        src.connect(ac.destination);
+        const gain = ac.createGain();
+        gain.gain.value = VOLUME[k] ?? 1;
+        src.connect(gain); gain.connect(ac.destination);
         src.start();
       }
       // Browsers only allow sound after a tap or click. Safari and iPhones are strict about which events count,
@@ -303,7 +306,7 @@ const B = art.bottle;
         doneImg.src = done.dataset[empty ? 'imgEmpty' : 'imgDone']!;
         doneText.textContent = done.dataset[empty ? 'textEmpty' : 'textDone']!;
         stage.classList.toggle('empty', empty);
-        if (empty) play('gameover');
+        play(empty ? 'gameover' : 'success');
         touches.clear(); dragId = secondId = null;
         stage.classList.add('cleared');
         // only the pink ground: the sliding strip and boxes leave, the bottle goes back to its corner
