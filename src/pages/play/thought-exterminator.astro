@@ -5,12 +5,18 @@
 //
 // What to edit:
 //   - the floating thoughts: src/data/play/thought-exterminator.txt (one per line)
-//   - the bottle picture:    public/play/thought-exterminator/bottle.png
-//     (cut out of the insert artwork; if you replace it, keep the nozzle in the same spot or adjust NOZZLE below)
+//   - the bottle:            public/play/thought-exterminator/bottle.svg (artboard 6 of ToT_Inserts.svg;
+//                            if you replace it, keep the nozzle in the same spot or adjust NOZZLE below)
+//   - title, green boxes, legend: src/data/play/thought-exterminator-art.json (shapes copied from ToT_Inserts.svg)
+//   - navy strip / head box: strip.png, headache.png in public/play/thought-exterminator/ (cut from the insert)
+//   The insert's lettering fonts (HeadLineA etc.) can't be used on the web, so title-font.woff2 (Black Han Sans)
+//   stands in until the text arrives outlined.
 import '../../styles/global.css';
 import HomeLink from '../../components/HomeLink.astro';
 import { url } from '../../lib/data';
 import raw from '../../data/play/thought-exterminator.txt?raw';
+import art from '../../data/play/thought-exterminator-art.json';
+const piece = (k: keyof typeof art) => `<svg viewBox="${art[k].viewBox}" xmlns="http://www.w3.org/2000/svg">${art[k].svg}</svg>`;
 
 const thoughts = raw
   .split('\n')
@@ -24,39 +30,56 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>잡생각 박멸제 · Breakfall | 낙법</title>
-    <meta name="theme-color" content="#f0db3f" />
+    <meta name="theme-color" content="#6ac7c0" />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
-    <link rel="preload" as="image" href={url('/play/thought-exterminator/bottle.png')} />
+    <link rel="preload" as="image" href={url('/play/thought-exterminator/bottle.svg')} />
+    <style is:inline set:html={`@font-face{font-family:'TE Title';src:url('${url('/play/thought-exterminator/title-font.woff2')}') format('woff2');font-display:block}`}></style>
     <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
   </head>
   <body>
     <div class="stage" id="stage" data-thoughts={JSON.stringify(thoughts)}>
-      <div class="home"><HomeLink /></div>
+      <header class="banner" id="banner">
+        <div class="home"><HomeLink /></div>
+        <h1 class="title" aria-label="잡생각 박멸제" set:html={piece('header')} />
+      </header>
+
+      <div class="drift" id="drift" aria-hidden="true">
+        <img class="piece" data-k="strip" src={url('/play/thought-exterminator/strip.png')} alt="" />
+        <div class="piece" data-k="colA" set:html={piece('colA')} />
+        <div class="piece" data-k="colB" set:html={piece('colB')} />
+        <div class="piece" data-k="legend" set:html={piece('legend')} />
+      </div>
 
       <div class="thoughts" id="thoughts" aria-live="polite"></div>
 
       <p class="hint" id="hint">Spray away the 잡생각 · 잡생각을 뿌려 없애세요</p>
 
       <div class="done" id="done" hidden>
+        <img class="headache" src={url('/play/thought-exterminator/headache.png')} alt="두/통/방/지 지/침/방/지" />
         <p class="done-text">{doneText}</p>
         <button class="btn" type="button" id="replay">Replay</button>
       </div>
 
+      <a class="btn mini-play" href={url('/play/thought-exterminator/')} target="_top">Play</a>
+
       <svg class="mist" id="mist" aria-hidden="true"></svg>
-      <img class="bottle" id="bottle" src={url('/play/thought-exterminator/bottle.png')} alt="잡생각 박멸제 spray bottle" draggable="false" />
+      <img class="bottle" id="bottle" src={url('/play/thought-exterminator/bottle.svg')} alt="잡생각 박멸제 spray bottle" draggable="false" />
     </div>
 
     <script>
       // ---------- settings ----------
       // Nozzle tip as a fraction of the bottle picture (x, y), and the direction the spray leaves it.
-      const NOZZLE = { x: 0.232, y: 0.197 };
-      const SPRAY_ANGLE = Math.atan2(0.53, -0.85); // left and a little down, like the insert
+      const NOZZLE = { x: 0.096, y: 0.027 };
+      const SPRAY_ANGLE = Math.atan2(-0.23, -0.97); // out of the nozzle: left and a little up
+      const BOTTLE_RATIO = 251 / 588; // width / height of bottle.svg
       const HOLD_REPEAT = 170; // ms between sprays while the button / second finger is held
 
       const stage = document.getElementById('stage')!;
       const layer = document.getElementById('thoughts')!;
       const bottle = document.getElementById('bottle') as HTMLImageElement;
       const mist = document.getElementById('mist')!;
+      const banner = document.getElementById('banner')!;
+      const drift = document.getElementById('drift')!;
       const hint = document.getElementById('hint')!;
       const done = document.getElementById('done')!;
       const replay = document.getElementById('replay')!;
@@ -65,7 +88,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
 
       type Thought = { el: HTMLElement; x: number; y: number; vx: number; vy: number; w: number; h: number; t: number; alive: boolean };
       let thoughts: Thought[] = [];
-      let W = 0, H = 0, unit = 1;
+      let W = 0, H = 0, unit = 1, top = 0; // top = bottom edge of the title banner
       // p = where the nozzle tip is (the "hot spot" you aim with)
       const p = { x: 0, y: 0 };
       let bottleH = 200, bottleW = 125;
@@ -74,17 +97,21 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         const r = stage.getBoundingClientRect();
         W = r.width; H = r.height;
         unit = Math.min(W, H);
-        bottleH = Math.max(70, Math.min(250, H * 0.4, W * 0.5));
-        bottleW = bottleH * (400 / 639);
+        // Inside a small frame (the entry page on a phone) there's no room to play: show PLAY, which opens the full page.
+        stage.classList.toggle('mini', document.documentElement.classList.contains('embed') && W < 560);
+        stage.style.setProperty('--title-h', Math.max(34, Math.min(130, H * 0.17, W * 0.2)) + 'px');
+        top = banner.offsetHeight;
+        bottleH = Math.max(70, Math.min(260, (H - top) * 0.55, W * 0.6));
+        bottleW = bottleH * BOTTLE_RATIO;
         bottle.style.height = bottleH + 'px';
-        stage.style.setProperty('--fs', Math.max(10, Math.min(22, unit * 0.045)) + 'px');
+        stage.style.setProperty('--piece', Math.max(0.5, Math.min(2.2, unit / 330)) + '');
         thoughts.forEach((t) => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; });
         clampBottle();
       }
 
       function clampBottle() {
         p.x = Math.max(4, Math.min(W - 4, p.x));
-        p.y = Math.max(4, Math.min(H - 4, p.y));
+        p.y = Math.max(top + 4, Math.min(H - 4, p.y));
         bottle.style.transform = `translate(${p.x - NOZZLE.x * bottleW}px, ${p.y - NOZZLE.y * bottleH}px)`;
       }
 
@@ -107,9 +134,9 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         const order = thoughts.map((_, i) => i).sort(() => Math.random() - 0.5);
         order.forEach((n, i) => {
           const t = thoughts[n];
-          const cw = W / cols, ch = H / rows;
+          const cw = W / cols, ch = (H - top) / rows;
           t.x = (i % cols) * cw + Math.random() * Math.max(0, cw - t.w);
-          t.y = Math.floor(i / cols) * ch + Math.random() * Math.max(0, ch - t.h);
+          t.y = top + Math.floor(i / cols) * ch + Math.random() * Math.max(0, ch - t.h);
         });
         done.hidden = true;
         stage.classList.remove('cleared');
@@ -121,7 +148,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       let firstHit = false;
 
       function sprayOnce() {
-        const len = Math.max(40, bottleH * 0.42);
+        const len = Math.max(40, bottleH * 0.4);
         drawMist(len);
         bottle.classList.remove('pump'); void bottle.offsetWidth; bottle.classList.add('pump');
         // Hit area: a generous circle covering the nozzle and the mist in front of it
@@ -254,6 +281,21 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
 
       replay.addEventListener('click', () => { spawn(); measure(); });
 
+      // ---------- background: navy strip and green boxes slide through, right to left ----------
+      const pieces = [...drift.querySelectorAll<HTMLElement>('.piece')];
+      function slide(el: HTMLElement, first = false) {
+        const w = el.offsetWidth || 100, h = el.offsetHeight || 20;
+        const y = top + Math.random() * Math.max(0, H - top - h);
+        const dur = (W + w) / (calm ? 25 : 55 + Math.random() * 45) * 1000;
+        el.style.top = y + 'px';
+        const anim = el.animate(
+          [{ transform: `translateX(${W}px)` }, { transform: `translateX(${-w}px)` }],
+          { duration: dur, easing: 'linear', delay: first ? 0 : Math.random() * 2500 },
+        );
+        if (first) anim.currentTime = Math.random() * dur * 0.8; // already on screen when the page opens
+        anim.onfinish = () => slide(el);
+      }
+
       // ---------- animation loop ----------
       let last = performance.now();
       function frame(now: number) {
@@ -277,7 +319,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
             x += (dx / d) * push; y += (dy / d) * push;
           }
           if (x < 0) { x = 0; t.vx = Math.abs(t.vx); }
-          if (y < 0) { y = 0; t.vy = Math.abs(t.vy); }
+          if (y < top) { y = top; t.vy = Math.abs(t.vy); }
           if (x > W - t.w) { x = W - t.w; t.vx = -Math.abs(t.vx); }
           if (y > H - t.h) { y = H - t.h; t.vy = -Math.abs(t.vy); }
           t.x = x; t.y = y;
@@ -301,12 +343,13 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       }
 
       measure();
-      p.x = W * 0.72; p.y = H * 0.55;
+      p.x = W * 0.68; p.y = top + (H - top) * 0.3;
       spawn();
       measure();
       clampBottle();
       new ResizeObserver(measure).observe(stage);
       requestAnimationFrame(frame);
+      pieces.forEach((el) => slide(el, true));
     </script>
 
     <style is:global>
@@ -314,21 +357,37 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       body { overscroll-behavior: none; }
       .stage {
         position: fixed; inset: 0; overflow: hidden;
-        background: var(--bg);
+        background: #ff39b8; color: #283891;
         touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
       }
       @media (hover: hover) and (pointer: fine) { .stage.aiming { cursor: none; } }
 
-      .home { position: absolute; z-index: 5; top: 14px; left: 17px; }
+      .banner {
+        position: absolute; top: 0; left: 0; right: 0; z-index: 4;
+        background: #6ac7c0; display: flex; justify-content: center; align-items: center;
+        padding: calc(var(--title-h, 80px) * 0.12) 17px;
+      }
+      .title { margin: 0; height: var(--title-h, 80px); line-height: 0; }
+      .title svg { height: 100%; width: auto; overflow: visible; }
+      .home { position: absolute; z-index: 5; top: 14px; left: 17px; color: var(--ink); }
+
+      .drift { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+      .piece { position: absolute; left: 0; top: 0; transform: translateX(-200vw); }
+      .piece[data-k='strip'] { height: calc(14px * var(--piece, 1)); width: auto; max-width: none; }
+      .piece svg { display: block; height: 100%; width: auto; overflow: visible; }
+      .piece[data-k='colA'] { height: calc(110px * var(--piece, 1)); }
+      .piece[data-k='colB'] { height: calc(80px * var(--piece, 1)); }
+      .piece[data-k='legend'] { height: calc(90px * var(--piece, 1)); }
       .embed .home { display: none; }
 
       .thoughts { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
       .thought {
         position: absolute; left: 0; top: 0; will-change: transform;
-        font-size: var(--fs, 16px); line-height: 1.15; white-space: nowrap;
+        /* same as the marginalia on entry pages */
+        font-size: var(--size); line-height: 1.15; width: max-content; max-width: 150px; overflow-wrap: break-word;
         animation: appear 0.6s ease-out both;
       }
-      .word { display: inline-block; background: var(--yellow); padding: 0 0.12em; }
+      .word { display: inline-block; }
       .thought.hit .word { animation: wiggle 0.42s ease-in-out, evaporate 1.3s ease-in 0.42s forwards; }
       @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
       @keyframes wiggle {
@@ -340,8 +399,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       }
       @keyframes evaporate {
         0% { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); }
-        30% { background: var(--yellow-soft); }
-        100% { transform: translateY(-70px) scale(1.15, 1.3); opacity: 0; filter: blur(7px); letter-spacing: 0.25em; background: transparent; }
+        100% { transform: translateY(-70px) scale(1.15, 1.3); opacity: 0; filter: blur(7px); letter-spacing: 0.2em; }
       }
 
       .hint {
@@ -356,19 +414,23 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         pointer-events: none; animation: appear 0.8s ease-out both;
       }
       .done[hidden] { display: none; }
+      .mini-play { display: none !important; }
+      .stage.mini .mini-play { display: inline-flex !important; position: absolute; z-index: 6; left: 50%; top: calc(50% + var(--title-h, 40px) * 0.62); transform: translate(-50%, -50%); }
+      .stage.mini .thoughts, .stage.mini .bottle, .stage.mini .hint, .stage.mini .mist, .stage.mini .done { display: none; }
+      .stage.mini { cursor: auto !important; }
       .done .btn { pointer-events: auto; }
-      .done-text { margin: 0; font-size: var(--fs, 16px); }
+      .done-text { margin: 0; }
+      .headache { width: clamp(70px, 22vmin, 170px); height: auto; }
 
       .mist { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
       .mist .puff { animation: puff 0.45s ease-out forwards; }
-      .mist line { stroke: var(--note); stroke-width: 1.5; stroke-dasharray: 4 4; stroke-linecap: round; }
-      .mist circle { fill: var(--note); }
+      .mist line { stroke: #fde34d; stroke-width: 1.5; stroke-dasharray: 4 4; stroke-linecap: round; }
+      .mist circle { fill: #fde34d; }
       @keyframes puff { from { opacity: 1; } to { opacity: 0; } }
 
       .bottle {
         position: absolute; left: 0; top: 0; z-index: 3; width: auto; max-width: none;
         pointer-events: none; will-change: transform;
-        filter: drop-shadow(0 0 0.6px var(--ink)) drop-shadow(0 0 0.6px var(--ink));
       }
       .bottle.pump { animation: pump 0.17s ease-out; }
       @keyframes pump { 50% { scale: 0.96 1.02; } }
