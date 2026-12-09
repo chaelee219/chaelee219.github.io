@@ -1,0 +1,18 @@
+{
+  "_about": "밈 insert collage (ToT_Inserts.svg, the ad collage beside the 밈 artboard), cut into its 11 ads. x/y/w/h = where each ad sits in the original 1712 x 1434 collage, so the gallery keeps the same arrangement. To add or swap a picture, put the file in public/play/mental-care/tiles/ and add or edit a line here.",
+  "width": 1712,
+  "height": 1434,
+  "tiles": [
+    { "file": "01.jpg", "x": 0,    "y": 0,    "w": 569,  "h": 328, "alt": "말 걸면 다 씹어드립니다" },
+    { "file": "02.jpg", "x": 569,  "y": 0,    "w": 571,  "h": 330, "alt": "연락주세요 연금술사 (노랑)" },
+    { "file": "03.jpg", "x": 1140, "y": 0,    "w": 572,  "h": 336, "alt": "연락주세요 연금술사 (분홍)" },
+    { "file": "04.jpg", "x": 0,    "y": 328,  "w": 569,  "h": 344, "alt": "눈물사무소" },
+    { "file": "05.jpg", "x": 569,  "y": 330,  "w": 167,  "h": 342, "alt": "칸요 바헤 야시이" },
+    { "file": "06.jpg", "x": 736,  "y": 330,  "w": 404,  "h": 342, "alt": "BAR 4/7 마스터" },
+    { "file": "07.jpg", "x": 1140, "y": 336,  "w": 572,  "h": 342, "alt": "요/헤/미/소" },
+    { "file": "08.jpg", "x": 0,    "y": 672,  "w": 1140, "h": 370, "alt": "이것이 바로 종교 지/겹/도/록/잔/소/리/하/라" },
+    { "file": "09.jpg", "x": 1140, "y": 678,  "w": 572,  "h": 337, "alt": "타츠마요 드디어 결혼" },
+    { "file": "10.jpg", "x": 0,    "y": 1042, "w": 1128, "h": 392, "alt": "메리안 스노우 개/조/심" },
+    { "file": "11.jpg", "x": 1140, "y": 1015, "w": 572,  "h": 419, "alt": "올리빈 그로슐라 감사합니다" }
+  ]
+}

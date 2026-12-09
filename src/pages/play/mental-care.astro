@@ -1,0 +1,286 @@
+---
+// 밈 · 멘탈관리 (Mental care roulette)
+// Permanent address (for the NFC tag): /play/mental-care/
+// The entry page shows the same page inside its 16:9 frame (with ?embed, which hides the HOME button).
+//
+// How it goes: a full-screen question (멘탈관리가 필요하신가요?) → tap 네 → the gallery of ads lights up one
+// at a time like a roulette, slows down and stops on one → that picture fills the screen with 다시 돌리기 (spin again).
+//
+// What to edit:
+//   - the pictures: public/play/mental-care/tiles/ + src/data/play/mental-care.json (file name and where it sits)
+//   - the words: QUESTION / YES / AGAIN just below
+//   - colours: the --orange / --green / --pink / --navy lines in the <style> at the bottom (taken from the 밈 artboard)
+//   - timing of the roulette: the "settings" at the top of the <script>
+//   The lettering is Do Hyeon (도현체, the free Google Fonts version of BM Dohyeon used on the insert).
+import '../../styles/global.css';
+import HomeLink from '../../components/HomeLink.astro';
+import { url } from '../../lib/data';
+import data from '../../data/play/mental-care.json';
+
+const QUESTION = ['멘탈관리가', '필요하신가요?'];
+const YES = '네';
+const AGAIN = '다시 돌리기';
+const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>멘탈관리 · Breakfall | 낙법</title>
+    <meta name="theme-color" content="#004420" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href={url('/play/mental-care/title-font.woff2')} />
+    <style is:inline set:html={`@font-face{font-family:'MC Title';src:url('${url('/play/mental-care/title-font.woff2')}') format('woff2');font-display:block}`}></style>
+    <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
+  </head>
+  <body>
+    <div class="stage" id="stage" data-state="ask">
+      <div class="home"><HomeLink /></div>
+
+      <!-- 1. the question -->
+      <section class="ask" id="ask">
+        <h1 class="q">{QUESTION.map((l) => <span>{l}</span>)}</h1>
+        <button class="yes" type="button" id="yes">{YES}</button>
+      </section>
+
+      <!-- 2. the gallery (same arrangement as the collage) -->
+      <section class="gallery" id="gallery" aria-hidden="true" style={`--ratio:${data.width / data.height}`}>
+        <div class="board" id="board">
+          {data.tiles.map((t, i) => (
+            <div class="tile" data-i={i} style={`left:${pct(t.x, data.width)};top:${pct(t.y, data.height)};width:${pct(t.w, data.width)};height:${pct(t.h, data.height)}`}>
+              <img src={url(`/play/mental-care/tiles/${t.file}`)} alt={t.alt} width={t.w} height={t.h} decoding="async" />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- 3. the pick, full screen -->
+      <section class="pick" id="pick" hidden>
+        <img class="pick-img" id="pick-img" alt="" />
+        <button class="again" type="button" id="again">{AGAIN}</button>
+      </section>
+    </div>
+
+    <script>
+      // ---------- settings ----------
+      const FAST = 55;        // ms between highlights at full speed
+      const FAST_FOR = 1300;  // ms of full speed before it starts slowing
+      const SLOWDOWN = 1.15;  // each step waits this much longer than the last
+      const STOP_AT = 520;    // once a step would take longer than this (ms), it stops
+      const BLINKS = 3;       // the winner blinks this many times before it fills the screen
+
+      const stage = document.getElementById('stage')!;
+      const tiles = [...document.querySelectorAll<HTMLElement>('.tile')];
+      const pick = document.getElementById('pick')!;
+      const pickImg = document.getElementById('pick-img') as HTMLImageElement;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+      // ---------- sound (made in the browser, no files) ----------
+      // Browsers only allow sound after a tap, so it is switched on by the 네 tap.
+      const AC = window.AudioContext || (window as any).webkitAudioContext;
+      let ac: AudioContext | null = null;
+      try { (navigator as any).audioSession && ((navigator as any).audioSession.type = 'playback'); } catch {}
+      function unlock() {
+        if (!AC) return;
+        if (!ac) {
+          ac = new AC();
+          const s = ac.createBufferSource(); // one silent sample: wakes up iPhones
+          s.buffer = ac.createBuffer(1, 1, 22050);
+          s.connect(ac.destination); s.start(0);
+        }
+        if (ac.state !== 'running') ac.resume().catch(() => {});
+      }
+      function beep(freq: number, len: number, vol: number, type: OscillatorType, at = 0) {
+        if (!ac) return;
+        const t = ac.currentTime + at;
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t); o.stop(t + len + 0.02);
+      }
+      // the roulette click: a short bright tick, a little lower as it slows down
+      const tick = (slow: number) => { beep(1500 - slow * 500, 0.045, 0.22, 'square'); beep(3000 - slow * 900, 0.02, 0.08, 'triangle'); };
+      // the winner: a quick rising "ding-ding-ding-ding!"
+      const win = () => [1047, 1319, 1568, 2093].forEach((f, k) => { beep(f, 0.5, 0.22, 'triangle', k * 0.09); beep(f * 2, 0.25, 0.05, 'sine', k * 0.09); });
+
+      // ---------- roulette ----------
+      let current = -1;
+      function light(i: number) {
+        if (current >= 0) tiles[current].classList.remove('on');
+        current = i;
+        if (i >= 0) tiles[i].classList.add('on');
+      }
+      function next() {
+        let i;
+        do { i = Math.floor(Math.random() * tiles.length); } while (i === current && tiles.length > 1);
+        return i;
+      }
+      let spinning = false;
+      async function spin() {
+        if (spinning) return;
+        spinning = true;
+        stage.classList.add('spinning');
+        if (calm) {
+          light(next()); tick(1); await wait(400);
+        } else {
+          let delay = FAST, t = 0;
+          while (delay < STOP_AT) {
+            light(next());
+            tick(Math.min(1, (delay - FAST) / (STOP_AT - FAST)));
+            await wait(delay);
+            t += delay;
+            if (t > FAST_FOR) delay *= SLOWDOWN;
+          }
+        }
+        win();
+        const el = tiles[current];
+        for (let k = 0; k < BLINKS; k++) {
+          el.classList.remove('on'); await wait(110);
+          el.classList.add('on'); await wait(150);
+        }
+        await wait(250);
+        show(el);
+        spinning = false;
+      }
+
+      // ---------- the picked picture grows from its spot to fill the screen ----------
+      function show(el: HTMLElement) {
+        const src = el.querySelector('img')!;
+        pickImg.src = src.currentSrc || src.src;
+        pickImg.alt = src.alt;
+        pick.hidden = false;
+        stage.dataset.state = 'pick';
+        if (calm) return;
+        const to = pickImg.getBoundingClientRect();
+        const from = el.getBoundingClientRect();
+        const s = from.width / to.width;
+        pickImg.animate(
+          [
+            { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${s}, ${from.height / to.height})`, transformOrigin: '0 0' },
+            { transform: 'none', transformOrigin: '0 0' },
+          ],
+          { duration: 480, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+        );
+      }
+
+      // ---------- the question fills the screen: widest line ~92% of the width, question + button ~84% of the height ----------
+      const q = document.querySelector<HTMLElement>('.q')!;
+      function fit() {
+        q.style.fontSize = '100px';
+        const r = q.getBoundingClientRect();
+        // height of everything per 1px of font size: two lines + gap + the 네 button
+        const tall = r.height / 100 + 0.35 + 0.62 * 1.25;
+        const size = Math.min((innerWidth * 0.92) / r.width * 100, (innerHeight * 0.84) / tall);
+        stage.style.setProperty('--qs', `${Math.max(16, size)}px`);
+        q.style.fontSize = '';
+      }
+      addEventListener('resize', fit);
+      document.fonts.ready.then(fit);
+      fit();
+
+      document.getElementById('yes')!.addEventListener('click', async () => {
+        unlock();
+        stage.dataset.state = 'gallery';
+        document.getElementById('gallery')!.removeAttribute('aria-hidden');
+        await wait(calm ? 0 : 550);
+        spin();
+      });
+      document.getElementById('again')!.addEventListener('click', () => {
+        unlock();
+        pick.hidden = true;
+        stage.dataset.state = 'gallery';
+        light(-1);
+        stage.classList.remove('spinning');
+        setTimeout(spin, 250);
+      });
+    </script>
+
+    <style is:global>
+      html, body { height: 100%; overflow: hidden; }
+      body { overscroll-behavior: none; }
+      .stage {
+        /* colours from the 밈 artboard */
+        --orange: #f15e22;
+        --green: #004420;  /* the insert's dark green (cyan multiplied over the orange) */
+        --pink: #ec008c;
+        --navy: #283891;
+        --yolk: #f8a811;   /* the yellow-orange panel behind 감감감 */
+        position: fixed; inset: 0; overflow: hidden;
+        background: var(--orange); color: var(--navy);
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+        font-family: 'MC Title', var(--font);
+      }
+      .home { position: absolute; z-index: 5; top: 14px; left: 17px; color: var(--ink); font-family: var(--font); }
+      .embed .home { display: none; }
+
+      /* 1. question */
+      .ask {
+        position: absolute; inset: 0; z-index: 3;
+        background: var(--green);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: calc(var(--qs, 60px) * 0.35); padding: 4vmin;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+      }
+      .q {
+        margin: 0; font-weight: 400; text-align: center;
+        /* as big as the screen allows: 7 characters wide, two lines tall */
+        font-size: var(--qs, min(13.6vw, 28vh)); line-height: 1.02; letter-spacing: -0.02em;
+        color: var(--pink);
+        -webkit-text-stroke: max(1px, 0.018em) var(--navy);
+      }
+      .q span { display: block; white-space: nowrap; width: max-content; margin: 0 auto; }
+      .yes {
+        font-family: inherit; color: var(--navy);
+        background: var(--pink); border: max(1px, 0.012em) solid var(--navy);
+        font-size: calc(var(--qs, 60px) * 0.62); line-height: 1; padding: 0.12em 0.9em 0.08em;
+      }
+      .yes:hover, .yes:focus-visible { background: #ff3fae; outline: none; }
+      .yes:active { transform: translateY(2px); }
+      .stage:not([data-state='ask']) .ask { opacity: 0; transform: scale(1.06); pointer-events: none; }
+
+      /* 2. gallery: the collage, as big as fits */
+      .gallery {
+        position: absolute; inset: 0; z-index: 1;
+        display: flex; align-items: center; justify-content: center;
+        padding: max(8px, 2vmin);
+      }
+      .board {
+        position: relative;
+        width: min(100%, calc((100vh - 2 * max(8px, 2vmin)) * var(--ratio)));
+        aspect-ratio: var(--ratio);
+      }
+      .tile { position: absolute; padding: max(1px, 0.25vmin); }
+      .tile img { width: 100%; height: 100%; object-fit: cover; transition: filter 0.3s ease; }
+      .spinning .tile img { filter: brightness(0.32) saturate(0.5); transition: none; }
+      .tile.on { z-index: 2; }
+      .tile.on img { filter: none !important; outline: max(3px, 0.7vmin) solid var(--pink); outline-offset: 0; }
+
+      /* 3. the pick */
+      .pick {
+        position: absolute; inset: 0; z-index: 4;
+        background: var(--orange);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: max(10px, 2.4vmin); padding: max(10px, 3vmin);
+      }
+      .pick[hidden] { display: none; }
+      .pick-img {
+        max-width: 100%; max-height: calc(100% - max(46px, 11vmin));
+        width: auto; height: auto; min-height: 0;
+        outline: max(2px, 0.5vmin) solid var(--navy);
+      }
+      .again {
+        font-family: inherit; color: var(--navy);
+        background: var(--pink); border: 1px solid var(--navy);
+        font-size: max(24px, 5.2vmin); line-height: 1; padding: 0.16em 0.8em 0.1em;
+        animation: rise 0.4s 0.35s ease-out both;
+      }
+      .again:hover, .again:focus-visible { background: #ff3fae; outline: none; }
+      @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    </style>
+  </body>
+</html>
