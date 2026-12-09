@@ -12,6 +12,7 @@ const entries = defineCollection({
     step: z.enum(['prepare', 'equip', 'inspect', 'disrupt', 'recover']),
     tags: z.array(z.string()).default([]),  // lexicon words, e.g. ["archive", "boundary"]
     video: z.string().optional(),           // "p10.mp4" (in public/media) or a full https:// link. Empty = placeholder
+    activity: z.string().optional(),        // "thought-exterminator" -> the frame shows the interactive page /play/<activity>/ instead of a video
     thumbnail: z.string().optional(),       // "p10.jpg" (in public/media). Empty = placeholder
     source: z.string().optional(),          // link for the SOURCE button
     notes: z.array(z.string()).default([]), // marginalia, alternating left / right

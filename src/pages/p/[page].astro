@@ -32,7 +32,7 @@ const notes = d.notes;
     </div>
 
     <div class="video">
-      <VideoPlayer src={mediaUrl(d.video)} poster={mediaUrl(d.thumbnail)} source={d.source} label={`pg.${d.page}`} number={entry.index} />
+      <VideoPlayer src={mediaUrl(d.video)} poster={mediaUrl(d.thumbnail)} source={d.source} label={`pg.${d.page}`} number={entry.index} activity={d.activity} />
     </div>
 
     <div class="gutter right">

@@ -2,13 +2,20 @@
 // 16:9 video with the blue PLAY/PAUSE and SOURCE buttons.
 // Buttons show when the page opens, fade out, and come back for 5 seconds when the video is tapped.
 // Videos have sound, so nothing plays until the reader presses PLAY.
+// If `activity` is set, the frame shows that interactive page (/play/<activity>/) instead, with no buttons.
 import Plate from './Plate.astro';
 import Arrow from './Arrow.astro';
-interface Props { src?: string; poster?: string; source?: string; label?: string; number?: number | string }
-const { src = '', poster = '', source = '', label = '', number } = Astro.props;
+import { url } from '../lib/data';
+interface Props { src?: string; poster?: string; source?: string; label?: string; number?: number | string; activity?: string }
+const { src = '', poster = '', source = '', label = '', number, activity = '' } = Astro.props;
 ---
 <div class="player" data-player>
   {number !== undefined && <span class="num">{number}</span>}
+  {activity ? (
+  <div class="frame activity">
+    <iframe src={url(`/play/${activity}/?embed`)} title={label} loading="lazy"></iframe>
+  </div>
+  ) : (
   <div class="frame">
     {src ? (
       <video src={src} poster={poster || undefined} preload="metadata" playsinline></video>
@@ -25,6 +32,7 @@ const { src = '', poster = '', source = '', label = '', number } = Astro.props;
         : <span class="source"><span class="btn">Source</span> <Arrow /></span>}
     </div>
   </div>
+  )}
 </div>
 
 <script>
@@ -38,6 +46,7 @@ const { src = '', poster = '', source = '', label = '', number } = Astro.props;
       timer = window.setTimeout(() => player.classList.remove('show'), ms);
     };
     show(3000);
+    if (!play) return; // activity frames have no buttons
     player.querySelector('.frame')!.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('.controls a, .controls button')) return;
       show();
@@ -64,6 +73,8 @@ const { src = '', poster = '', source = '', label = '', number } = Astro.props;
   .frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 2px var(--yellow); }
   /* On the entry page the placeholder label sits at the top so it never sits under PLAY / SOURCE */
   .frame :global(.plate-text) { top: 22px; bottom: auto; }
+  .frame.activity { cursor: auto; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
   .frame video, .frame img { width: 100%; height: 100%; object-fit: cover; }
   .controls {
     position: absolute; left: 22px; right: 17px; bottom: 13px; z-index: 3;
