@@ -61,6 +61,7 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
       <div class="frame" id="frame">
         <Fragment set:html={art} />
         <div class="shine" aria-hidden="true"></div>
+        <div class="chaos" id="chaos" aria-hidden="true"></div>
       </div>
 
       <button class="full" type="button" id="full" hidden>전체화면</button>
@@ -127,12 +128,59 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
         src = null;
       }
 
+      // ---------- chaos: random extra bursts on top of the steady beat ----------
+      // Boxes are parts of the poster (x, y, width, height in poster units, 504 × 683).
+      // Big boxes only ever invert slowly (one beat on, then off). Small boxes may strobe fast.
+      const BIG = [[0, 0, 252, 144], [252, 0, 252, 144], [0, 144, 504, 108], [0, 252, 504, 145], [0, 397, 418, 144], [0, 541, 504, 142], [0, 0, 504, 683]];
+      const SMALL = [[0, 252, 99, 144], [99, 252, 135, 144], [234, 252, 135, 144], [369, 252, 135, 144], [418, 397, 86, 110], [0, 129, 252, 15], [252, 129, 252, 15],
+        [158, 407, 203, 40], [9, 499, 409, 15], [165, 541, 15, 152], [78, 30, 42, 36], [264, 96, 80, 20], [110, 550, 42, 130]];
+      const PIECES = [...art.querySelectorAll<SVGGElement>('.fx-star, .fx-emoji, .fx-emoji2, .fx-phone, .fx-bulb, .fx-kam, .fx-neon, .fx-blink, .fx-blink2, .fx-spade, .fx-mini, .fx-person')];
+      const chaos = document.getElementById('chaos')!;
+      const BEAT = 60000 / 130;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+      let beat = 0;
+      let timer = 0;
+      function box([x, y, w, h]: number[], kind: string, life: number) {
+        const d = document.createElement('div');
+        d.className = 'zap ' + kind;
+        d.style.cssText = `left:${(x / 504) * 100}%;top:${(y / 683) * 100}%;width:${(w / 504) * 100}%;height:${(h / 683) * 100}%`;
+        chaos.appendChild(d);
+        setTimeout(() => d.remove(), life);
+      }
+      function tick() {
+        beat++;
+        const r = Math.random();
+        if (beat % 16 === 15) box(BIG[6], 'invert', BEAT);                       // whole poster flips negative for one beat
+        else if (r < 0.22) box(pickOne(BIG), pickOne(['invert', 'tint', 'tint2']), BEAT); // one big block inverts or changes colour
+        if (Math.random() < 0.55) {                                              // small blocks strobe fast
+          const n = 1 + Math.floor(Math.random() * 3);
+          for (let i = 0; i < n; i++) box(pickOne(SMALL), 'strobe', BEAT);
+        }
+        if (Math.random() < 0.5) {                                               // a few little pieces go haywire
+          for (let i = 0; i < 3; i++) {
+            const g = pickOne(PIECES);
+            g.classList.add('haywire');
+            setTimeout(() => g.classList.remove('haywire'), BEAT);
+          }
+        }
+        if (Math.random() < 0.08) {                                              // the poster shudders (stays inside its frame)
+          frameEl.classList.add('shudder');
+          setTimeout(() => frameEl.classList.remove('shudder'), BEAT);
+        }
+      }
+      const frameEl = document.getElementById('frame')!;
+      function startChaos() { if (!calm && !timer) timer = window.setInterval(tick, BEAT); }
+      function stopChaos() { clearInterval(timer); timer = 0; chaos.replaceChildren(); }
+
       function go() {
+        startChaos();
         stage.classList.add('on');
         art.unpauseAnimations();
         play().catch(() => {}); // the motion still runs if the sound can't play
       }
       function pause() {
+        stopChaos();
         stage.classList.remove('on');
         art.pauseAnimations();
         art.setCurrentTime(0);
@@ -196,6 +244,19 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
       }
       .on .shine { opacity: 1; animation: shine calc(var(--b) * 8) linear infinite; }
       @keyframes shine { 0% { background-position: 150% 0; } 30%, 100% { background-position: -150% 0; } }
+
+      /* ---------- chaos bursts (made by the script, one beat long) ---------- */
+      .chaos { position: absolute; inset: 0; pointer-events: none; }
+      .zap { position: absolute; }
+      .zap.invert { background: #fff; mix-blend-mode: difference; }                 /* photo-negative */
+      .zap.tint { background: #00b9f2; mix-blend-mode: hue; }
+      .zap.tint2 { background: #ec008c; mix-blend-mode: color; }
+      .zap.strobe { background: #fff; mix-blend-mode: difference; animation: strobe 70ms steps(1) infinite; }
+      @keyframes strobe { 50% { opacity: 0; } }
+      .on .art .fx.haywire { animation: haywire 60ms steps(1) infinite !important; }
+      @keyframes haywire { 0% { opacity: 1; transform: scale(1.2) rotate(-6deg); } 33% { opacity: 0.1; } 66% { opacity: 1; transform: translate(2px, -2px) scale(0.9) rotate(5deg); } }
+      .frame.shudder svg.art { animation: shudder 60ms steps(1) infinite; }
+      @keyframes shudder { 0% { transform: translate(-1%, 0.5%); } 50% { transform: translate(1%, -0.5%) skewX(2deg); } }
 
       /* full-screen button: phones and small screens only */
       .full {
