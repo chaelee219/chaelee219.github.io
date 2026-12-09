@@ -167,11 +167,24 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         if (!ac) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
+          // iPhone: play like media, so the silent switch doesn't mute it (Safari 17+)
+          try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
           ac = new AC(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
         }
-        if (ac.state === 'suspended') ac.resume();
+        if (ac.state !== 'running') ac.resume();
         return ac;
       }
+      // Phones only allow sound after a real tap (touchend / click, not touchstart).
+      // On that first tap, wake the audio up by playing a moment of silence.
+      function unlock() {
+        const a = audio(); if (!a) return;
+        const src = a.createBufferSource(); src.buffer = a.createBuffer(1, 1, 22050); src.connect(a.destination); src.start(0);
+        loadEnding();
+        if (at === 7 && progress <= 7) startBeat();
+        if (at === total) startPassing();
+        a.resume().then(() => { if (a.state === 'running') ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => document.removeEventListener(t, unlock, true)); });
+      }
+      ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => document.addEventListener(t, unlock, true));
       function tone(freq, start, dur, { type = 'sine', vol = 0.3, slide } = {}) {
         if (!audio()) return;
         const t = ac.currentTime + start, o = ac.createOscillator(), g = ac.createGain();
@@ -240,7 +253,6 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         src.stop(t + 0.55);
         passing = null;
       }
-      stage.addEventListener('pointerdown', () => { audio(); loadEnding(); if (at === 7 && progress <= 7) startBeat(); }, { once: true });
 
       /* ---------- layout ---------- */
       function layout(animate) {
