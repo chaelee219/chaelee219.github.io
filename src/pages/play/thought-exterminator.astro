@@ -238,6 +238,7 @@ const B = art.bottle;
       let spraying = false;
       let firstHit = false;
       let emptyTimer = 0;
+      let successPlayed = false;
 
       function sprayOnce() {
         if (ended || left <= 0) return;
@@ -257,6 +258,9 @@ const B = art.bottle;
           const ny = Math.max(t.y, Math.min(cy, t.y + t.h));
           if ((nx - cx) ** 2 + (ny - cy) ** 2 <= r * r) kill(t);
         }
+        // Last thought hit: play the success sound right now, while the tap is still happening
+        // (phones can block sound that starts later from a timer); the ending appears once it has evaporated
+        if (!successPlayed && thoughts.length && thoughts.every((x) => !x.alive)) { successPlayed = true; play('success'); }
         // Out of spray with thoughts still floating: give the last hits time to evaporate, then the "buy more" ending
         if (left === 0) emptyTimer = window.setTimeout(() => { if (!ended && thoughts.some((x) => x.alive)) finish(true); }, 1800);
       }
@@ -306,7 +310,7 @@ const B = art.bottle;
         doneImg.src = done.dataset[empty ? 'imgEmpty' : 'imgDone']!;
         doneText.textContent = done.dataset[empty ? 'textEmpty' : 'textDone']!;
         stage.classList.toggle('empty', empty);
-        play(empty ? 'gameover' : 'success');
+        if (empty) play('gameover');
         touches.clear(); dragId = secondId = null;
         stage.classList.add('cleared');
         // only the pink ground: the sliding strip and boxes leave, the bottle goes back to its corner
@@ -391,6 +395,7 @@ const B = art.bottle;
         ended = false;
         // The bottle carries over between rounds; it's only refilled once it has run dry
         if (left <= 0) left = SPRAYS;
+        successPlayed = false;
         setLevel();
         stage.classList.remove('empty');
         bottle.classList.remove('homing');
