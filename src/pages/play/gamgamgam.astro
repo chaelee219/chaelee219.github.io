@@ -21,7 +21,7 @@ import { url } from '../../lib/data';
 import art from '../../data/play/gamgamgam.svg?raw';
 
 const START = ['지금!', '당장!', '터치!'];
-// the yellow phone number that slides right to left behind the poster
+// the navy phone number that slides right to left behind the poster
 const PHONE_NUMBER = '838-200-3608';
 // drawn as one wide picture 100 units tall: digits 93 units tall (Do Hyeon digits are 0.70 of the font size)
 const T = { size: 133, base: 96.5, num: 833, phone: 101, gap: 18, item: 1030 };
@@ -48,12 +48,12 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
     <div class="stage" id="stage" data-sound={url('/play/gamgamgam/loop.mp3')}>
       <div class="home"><HomeLink /></div>
 
-      <!-- background: rows of ☎ 838-200-3608 sliding right to left (the phone is the one drawn on the insert) -->
+      <!-- background: one huge ☎ 838-200-3608 line sliding right to left (the phone is the one drawn on the insert) -->
       <svg class="defs" aria-hidden="true" width="0" height="0">
         <symbol id="gg-phone" viewBox="1380 2249.5 23 21.5">
           <path d="M1399.89,2270.730h-16.61c-.78,0-1.360-.73-1.190-1.490l2.780-12.380c.13-.55.62-.95,1.2-.95h11.030c.57,0,1.070.4,1.190.95l2.790,12.380C1401.25,2270,1400.67,2270.73,1399.89,2270.73Z" />
           <path d="M1399.31,2258.99l-2.65-2.44c-3.26-3-7.5-2.88-10.68.31l-2.13,2.13c-.77,0-1.4-.89-1.4-1.97h0c0-1.09.63-1.98,1.4-1.98l2.13-2.13c3.18-3.18,7.42-3.3,10.68-.3l2.65,2.43c.77,0,1.4.89,1.4,1.98h0C1400.71,2258.1,1400.08,2258.99,1399.31,2258.99Z" />
-          <circle cx="1391.58" cy="2264.16" r="3.55" fill="#283891" />
+          <circle cx="1391.58" cy="2264.16" r="3.55" fill="#f15e22" />
           <rect x="1397.54" y="2256.35" width="5.12" height="3.55" rx=".91" transform="translate(-941.4864 1002.5822) rotate(-30)" />
           <rect x="1380.93" y="2256.35" width="5.12" height="3.55" rx=".91" transform="translate(631.59 -281.13) rotate(15)" />
         </symbol>
@@ -239,16 +239,16 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
         display: flex; align-items: center; justify-content: center;
         /* breathing room around the poster: a little more below than above, so it sits slightly high */
         box-sizing: border-box; padding: max(6px, 1.6vh) 0 max(12px, 3.4vh);
-        background: linear-gradient(115deg, #00412b, #283891 25%, #ec008c 50%, #f15e22 75%, #00412b) 0 0 / 400% 400%;
+        background: linear-gradient(115deg, #00412b, #00b9f2 25%, #ec008c 50%, #f15e22 75%, #00412b) 0 0 / 400% 400%;
         user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
       }
       .stage.on { animation: sky calc(var(--b) * 16) linear infinite; }
       @keyframes sky { to { background-position: 400% 0; } }
-      /* background ticker: yellow phone numbers sliding right to left, forever */
+      /* background ticker: one huge navy phone number sliding right to left, forever */
       .ticker { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
       .ticker .track {
         position: absolute; left: 0; top: 0; height: 100%; width: auto; aspect-ratio: 2060 / 100;
-        fill: #fff200; font-family: 'GG DoHyeon', sans-serif;
+        fill: #283891; font-family: 'GG DoHyeon', sans-serif; /* the insert's navy */
         animation: slide calc(var(--b) * 16) linear infinite; animation-play-state: paused;
       }
       .on .ticker .track { animation-play-state: running; }
