@@ -1,0 +1,264 @@
+---
+// 감감감 · 연락주세요~ (the orange "C" insert), animated like a flashy illegal gambling (도박) ad
+// Permanent address (for the NFC tag): /play/gamgamgam/
+// The entry page shows the same page inside its 16:9 frame (with ?embed, which hides the HOME button).
+//
+// How it goes: the insert sits still with a flashing 지금!당장!터치! button → tap → Lucy's house loop starts
+// and every piece of the insert flickers, changes colour, bounces and glows, in time with the music (130 bpm).
+// Tap again to pause (music and motion stop), tap again to carry on.
+//
+// What to edit:
+//   - the art: src/data/play/gamgamgam.svg, cut from ToT_Inserts 2.svg by
+//     /mnt/project-files/prototypes/gamgamgam/tools/build-svg.cjs (it labels each piece fx-<name>)
+//   - the sound: public/play/gamgamgam/loop.mp3 (any loop; LOOP_SECONDS below = its exact length)
+//   - the button words: START just below
+//   - which piece does what: the "fx-" rules in the <style> at the bottom (one block per kind of motion)
+//   Her fonts we don't have are swapped for free look-alikes: BM 도현 → Do Hyeon, BM 연성 → Yeon Sung,
+//   궁서 (GungSeo) → Song Myung. Emoji show as each phone's own emoji.
+import '../../styles/global.css';
+import HomeLink from '../../components/HomeLink.astro';
+import { url } from '../../lib/data';
+import art from '../../data/play/gamgamgam.svg?raw';
+
+const START = ['지금!', '당장!', '터치!'];
+const fonts = [
+  ['GG DoHyeon', 'dohyeon'],
+  ['GG YeonSung', 'yeonsung'],
+  ['GG SongMyung', 'songmyung'],
+];
+const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:url('${url(`/play/gamgamgam/${file}.woff2`)}') format('woff2');font-display:block}`).join('');
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>감감감 · Breakfall | 낙법</title>
+    <meta name="theme-color" content="#f15e22" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    {fonts.map(([, file]) => <link rel="preload" as="font" type="font/woff2" crossorigin href={url(`/play/gamgamgam/${file}.woff2`)} />)}
+    <style is:inline set:html={faces}></style>
+    <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
+  </head>
+  <body>
+    <div class="stage" id="stage" data-sound={url('/play/gamgamgam/loop.mp3')}>
+      <div class="home"><HomeLink /></div>
+
+      <!-- two animated gradients the art borrows (magenta block + green bar) -->
+      <svg class="defs" aria-hidden="true" width="0" height="0">
+        <defs>
+          <linearGradient id="gg-pink" x1="0" y1="0" x2="0.5" y2="0" spreadMethod="reflect">
+            <stop offset="0" stop-color="#ec008c" /><stop offset="0.5" stop-color="#ff4fd8" /><stop offset="1" stop-color="#b0008c" />
+            <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="1 0" dur="1.846s" repeatCount="indefinite" />
+          </linearGradient>
+          <linearGradient id="gg-green" x1="0" y1="0" x2="0.25" y2="0" spreadMethod="reflect">
+            <stop offset="0" stop-color="#6abd45" /><stop offset="0.5" stop-color="#fff200" /><stop offset="1" stop-color="#00a651" />
+            <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="0.5 0" dur="0.923s" repeatCount="indefinite" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div class="frame" id="frame">
+        <Fragment set:html={art} />
+        <div class="shine" aria-hidden="true"></div>
+      </div>
+
+      <button class="start" type="button" id="start" aria-label="소리와 함께 시작">
+        {START.map((w) => <span>{w}</span>)}
+      </button>
+    </div>
+
+    <script>
+      // ---------- settings ----------
+      const LOOP_SECONDS = 59.0769; // 32 bars at 130 bpm: the loop's exact length, so it repeats without a gap
+
+      const stage = document.getElementById('stage')!;
+      const art = stage.querySelector<SVGSVGElement>('svg.art')!;
+
+      // rainbow letters (감떨어졌다 / 항시대기중): each letter's gradient slides along forever
+      const ns = 'http://www.w3.org/2000/svg';
+      const used = new Set<string>();
+      art.querySelectorAll('.fx-headline *, .fx-wait *').forEach((el) => {
+        const m = getComputedStyle(el).fill.match(/#([^"')]+)/);
+        if (m) used.add(m[1]);
+      });
+      used.forEach((id) => {
+        const g = art.querySelector<SVGLinearGradientElement>(`linearGradient[id="${id}"]`);
+        if (!g) return;
+        const x = 2 * (+g.getAttribute('x2')! - +g.getAttribute('x1')!);
+        const y = 2 * (+g.getAttribute('y2')! - +g.getAttribute('y1')!);
+        g.setAttribute('spreadMethod', 'reflect');
+        const a = document.createElementNS(ns, 'animateTransform');
+        a.setAttribute('attributeName', 'gradientTransform');
+        a.setAttribute('type', 'translate');
+        a.setAttribute('from', '0 0');
+        a.setAttribute('to', `${x.toFixed(2)} ${y.toFixed(2)}`);
+        a.setAttribute('dur', '3.692s'); // 8 beats
+        a.setAttribute('repeatCount', 'indefinite');
+        g.appendChild(a);
+      });
+      art.pauseAnimations();
+
+      // ---------- sound: Lucy's house loop, played with Web Audio so it repeats without a gap ----------
+      let ctx: AudioContext | null = null;
+      let buffer: AudioBuffer | null = null;
+      let src: AudioBufferSourceNode | null = null;
+      const file = fetch(stage.dataset.sound!).then((r) => r.arrayBuffer());
+
+      async function play() {
+        if (!ctx) {
+          const AC = window.AudioContext || (window as any).webkitAudioContext;
+          ctx = new AC();
+        }
+        await ctx.resume();
+        if (!buffer) buffer = await ctx.decodeAudioData((await file).slice(0));
+        if (src) return;
+        src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        src.loopEnd = Math.min(buffer.duration, LOOP_SECONDS);
+        src.connect(ctx.destination);
+        src.start();
+      }
+      function stop() {
+        src?.stop();
+        src = null;
+      }
+
+      function go() {
+        stage.classList.add('on');
+        art.unpauseAnimations();
+        play().catch(() => {}); // the motion still runs if the sound can't play
+      }
+      function pause() {
+        stage.classList.remove('on');
+        art.pauseAnimations();
+        stop();
+      }
+      document.getElementById('start')!.addEventListener('click', go);
+      document.getElementById('frame')!.addEventListener('click', () => (stage.classList.contains('on') ? pause() : go()));
+      // leaving the tab (or scrolling the entry page out of view on a phone) stops the music
+      document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+    </script>
+
+    <style is:global>
+      html, body { height: 100%; overflow: hidden; }
+      body { overscroll-behavior: none; }
+      .defs { position: absolute; }
+      .stage {
+        --b: 0.4615s; /* one beat at 130 bpm: every motion below is counted in beats */
+        position: fixed; inset: 0; overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(115deg, #00412b, #283891 25%, #ec008c 50%, #f15e22 75%, #00412b) 0 0 / 400% 400%;
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      }
+      .stage.on { animation: sky calc(var(--b) * 16) linear infinite; }
+      @keyframes sky { to { background-position: 400% 0; } }
+      .home { position: absolute; z-index: 5; top: 14px; left: 17px; color: #fff; }
+      .home .btn { color: inherit; }
+      .embed .home { display: none; }
+
+      /* the insert, as big as fits */
+      .frame {
+        position: relative; flex: none; cursor: pointer;
+        height: min(100%, calc(100vw * 683 / 504)); aspect-ratio: 504 / 683;
+        overflow: hidden;
+      }
+      .frame svg.art { display: block; width: 100%; height: 100%; }
+
+      /* a light sweep across the whole insert every 8 beats, like a shiny banner */
+      .shine {
+        position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0;
+        background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.75) 48%, rgba(255, 246, 160, 0.9) 50%, transparent 63%) -150% 0 / 250% 100% no-repeat;
+      }
+      .on .shine { opacity: 1; animation: shine calc(var(--b) * 8) linear infinite; }
+      @keyframes shine { 0% { background-position: 150% 0; } 30%, 100% { background-position: -150% 0; } }
+
+      /* ---------- start / pause button ---------- */
+      .start {
+        position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg);
+        display: flex; gap: 0.15em; white-space: nowrap;
+        font: 400 min(11vw, 8.5vh) / 1 'GG DoHyeon', sans-serif;
+        color: #fff200; background: #ec008c; padding: 0.35em 0.6em 0.3em; border-radius: 999px;
+        border: max(3px, 0.06em) solid #283891; box-shadow: 0 0 0 max(4px, 0.09em) #fff200, 0 0.12em 0 max(4px, 0.09em) #283891;
+        -webkit-text-stroke: max(1.5px, 0.03em) #283891; paint-order: stroke fill;
+        animation: pulse calc(var(--b) * 2) ease-in-out infinite;
+      }
+      .start span:nth-child(2) { color: #00b9f2; }
+      .start span:nth-child(3) { color: #fff; }
+      .start:active { transform: translate(-50%, calc(-50% + 3px)) rotate(-6deg); }
+      .on .start { display: none; }
+      .stage:not(.on) .frame { filter: saturate(0.75) brightness(0.8); }
+      @keyframes pulse { 50% { transform: translate(-50%, -50%) rotate(-6deg) scale(1.07); } }
+
+      /* ---------- the insert's pieces (nothing moves until the tap) ---------- */
+      .art [class*='fx-'] { transform-box: fill-box; transform-origin: center; animation-play-state: paused; }
+      .art [class*='fx-'] * { animation-play-state: paused; }
+      .on .art [class*='fx-'], .on .art [class*='fx-'] * { animation-play-state: running; }
+      .art [class*='fx-'], .art [class*='fx-'] * { animation-delay: calc(var(--n, 0) * var(--b)); }
+
+      /* colour blocks: swap colours on the beat */
+      .fx-bg { animation: bg calc(var(--b) * 8) steps(1) infinite; }
+      @keyframes bg { 0%, 75% { fill: #f15e22; } 75.01%, 87.5% { fill: #ed1c24; } 87.51%, 100% { fill: #ec008c; } }
+      .fx-tintblue { animation: tintblue calc(var(--b) * 8) steps(1) infinite; }
+      @keyframes tintblue { 0% { fill: #00b9f2; } 25% { fill: #00a651; } 50% { fill: #ec008c; } 75% { fill: #2e3192; } }
+      .fx-tintyel { animation: tintyel calc(var(--b) * 4) steps(1) infinite; }
+      @keyframes tintyel { 0% { fill: #fff200; } 50% { fill: #00b9f2; } }
+      .fx-tintbot { animation: tintblue calc(var(--b) * 8) steps(1) infinite reverse; }
+      .fx-magblock { fill: url(#gg-pink); }
+      .fx-bar { fill: url(#gg-green); }
+      .fx-strip { animation: swap calc(var(--b) * 2) steps(1) infinite; }
+      @keyframes swap { 0% { fill: #ec008c; } 50% { fill: #fff200; } }
+      .fx-blackstrip, .fx-blackbox { animation: ink calc(var(--b) * 2) steps(1) infinite; }
+      @keyframes ink { 0% { fill: #000; } 50% { fill: #283891; } }
+      .fx-box { animation: swap2 calc(var(--b) * 4) steps(1) infinite; }
+      @keyframes swap2 { 0% { fill: #f15e22; } 50% { fill: #fff200; } }
+      /* the four squares behind the persimmons light up one after another */
+      .fx-cell { animation: cell calc(var(--b) * 4) ease-out infinite; }
+      @keyframes cell { 0%, 10% { fill: #fff200; opacity: 1; } }
+
+      /* words: neon colour cycling and blinking */
+      .fx-neon text:first-of-type { animation: neon calc(var(--b) * 4) steps(1) infinite; }
+      @keyframes neon { 0% { fill: #ec008c; } 25% { fill: #fff200; } 50% { fill: #00b9f2; } 75% { fill: #6abd45; } }
+      .fx-blink text:first-of-type, .fx-blink:is(text) { animation: blink calc(var(--b) * 2) steps(1) infinite; }
+      .fx-blink2 text:first-of-type, .fx-blink2:is(text) { animation: blink calc(var(--b) * 2) steps(1) infinite calc(var(--b) * -1); }
+      @keyframes blink { 50% { fill: #fff200; } }
+      .fx-headline { animation: jolt calc(var(--b) * 4) steps(1) infinite; }
+      @keyframes jolt { 0% { transform: none; } 25% { transform: translate(-1.5px, 1px) skewX(-3deg); } 50% { transform: translate(1px, -1px); } 75% { transform: scale(1.03); } }
+      .fx-wait { animation: thump var(--b) ease-out infinite; }
+
+      /* little light bulbs (항시대기중) chase each other */
+      .fx-bulb { animation: bulb calc(var(--b) * 5) steps(1) infinite; }
+      @keyframes bulb { 0% { fill: #fff200; } 20% { fill: #000; } }
+      .fx-star { animation: star calc(var(--b) * 4) steps(1) infinite; }
+      @keyframes star { 0% { fill: #fff200; transform: scale(1.4) rotate(36deg); } 25% { fill: #ec008c; transform: none; } }
+
+      /* things that move */
+      .fx-big { animation: thump var(--b) ease-out infinite; }
+      @keyframes thump { 0% { transform: scale(1.12); } 60%, 100% { transform: scale(1); } }
+      .fx-rays { animation: rays calc(var(--b) * 2) steps(1) infinite; }
+      @keyframes rays { 0% { transform: scale(1.12) rotate(15deg); } 50% { transform: scale(0.96); } }
+      .fx-kam { animation: hop calc(var(--b) * 2) ease-in-out infinite; }
+      @keyframes hop { 0%, 100% { transform: none; } 25% { transform: translateY(-14%) rotate(-8deg); } 50% { transform: none; } }
+      .fx-mini { animation: hop var(--b) ease-in-out infinite; animation-delay: calc(var(--n) * var(--b) / 5) !important; }
+      .fx-phone { animation: ring calc(var(--b) * 2) linear infinite; }
+      @keyframes ring { 0%, 50%, 100% { transform: none; } 5%, 15%, 25%, 35% { transform: rotate(14deg); } 10%, 20%, 30%, 40% { transform: rotate(-14deg); } }
+      .fx-spade { animation: flip calc(var(--b) * 2) steps(1) infinite; }
+      @keyframes flip { 50% { transform: scaleX(-1) scale(1.15); } }
+      .fx-emoji, .fx-emoji2 { animation: jump var(--b) ease-out infinite; }
+      @keyframes jump { 0% { transform: translateY(-3px) scale(1.04); } 60%, 100% { transform: none; } }
+      .fx-person { transform-origin: 50% 100%; animation: dance calc(var(--b) * 2) steps(1) infinite; }
+      @keyframes dance { 0% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) translateY(-2px); } }
+      .fx-person + .fx-person { animation-direction: reverse; }
+      .fx-burst { animation: burst calc(var(--b) * 2) steps(1) infinite; }
+      @keyframes burst { 0% { transform: scale(1.08) rotate(-3deg); } 50% { transform: scale(0.97) rotate(2deg); } }
+      .fx-bubble { transform-origin: 30% 60%; animation: thump calc(var(--b) * 2) ease-out infinite calc(var(--b) * -1); }
+
+      /* people who don't want flashing get the insert holding still, with only gentle movement */
+      @media (prefers-reduced-motion: reduce) {
+        .art [class*='fx-'], .art [class*='fx-'] *, .stage.on, .on .shine { animation: none !important; }
+        .on .fx-big { animation: thump calc(var(--b) * 2) ease-out infinite !important; }
+      }
+    </style>
+  </body>
+</html>
