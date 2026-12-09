@@ -103,14 +103,31 @@ const B = art.bottle;
       }
       function play(k: string) {
         if (!ac || !sounds[k]) return;
-        if (ac.state === 'suspended') ac.resume();
+        unlock();
         const src = ac.createBufferSource();
         src.buffer = sounds[k];
         src.connect(ac.destination);
         src.start();
       }
-      // browsers only allow sound after a tap or click
-      addEventListener('pointerdown', () => { if (ac && ac.state === 'suspended') ac.resume(); }, { capture: true });
+      // Browsers only allow sound after a tap or click. Safari and iPhones are strict about which events count,
+      // so try on every kind of press, and play one silent sample once to unlock iOS.
+      // 'playback' also lets the sound through when an iPhone's silent switch is on (Safari 17+).
+      try { (navigator as any).audioSession && ((navigator as any).audioSession.type = 'playback'); } catch {}
+      let unlocked = false;
+      function unlock() {
+        if (!ac) return;
+        if (ac.state !== 'running') ac.resume().catch(() => {});
+        if (!unlocked) {
+          const s = ac.createBufferSource();
+          s.buffer = ac.createBuffer(1, 1, 22050);
+          s.connect(ac.destination);
+          s.start(0);
+          unlocked = true;
+        }
+      }
+      for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'keydown']) {
+        addEventListener(type, unlock, { capture: true, passive: true });
+      }
       function setLevel() { level.style.transform = `translateY(${(1 - left / SPRAYS) * (liquidH + 2)}px)`; }
       const mist = document.getElementById('mist')!;
       const banner = document.getElementById('banner')!;
@@ -157,14 +174,13 @@ const B = art.bottle;
       }
 
       // Finish screen: centre the picture + text, but keep it clear of the bottle in its corner.
-      // Tries the whole area first, then the area above the bottle or left of it (whichever gives more room).
+      // Always centred left to right: the whole area under the banner if it clears the bottle, otherwise the area above it.
       function placeDone() {
         const gap = 12;
         const bl = p.x - NOZZLE.x * bottleW, bt = p.y - NOZZLE.y * bottleH;
         const areas = [
           [0, top, W, H],                 // whole area under the banner
-          [0, top, W, bt - gap],          // above the bottle
-          [0, top, bl - gap, H],          // left of the bottle
+          [0, top, W, bt - gap],          // above the bottle (still centred left to right)
         ];
         const fits = (a: number[]) => {
           const [l, t, r, b] = a;
@@ -179,8 +195,7 @@ const B = art.bottle;
           return { clear, size: rs[0].height };
         };
         if (fits(areas[0]).clear) return;
-        const up = fits(areas[1]), left = fits(areas[2]);
-        fits(up.size >= left.size ? areas[1] : areas[2]);
+        fits(areas[1]);
       }
 
       function clampBottle() {
