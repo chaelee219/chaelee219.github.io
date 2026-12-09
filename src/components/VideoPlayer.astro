@@ -8,12 +8,14 @@ import Arrow from './Arrow.astro';
 import { url } from '../lib/data';
 interface Props { src?: string; poster?: string; source?: string; label?: string; number?: number | string; activity?: string }
 const { src = '', poster = '', source = '', label = '', number, activity = '' } = Astro.props;
+// a new number on every site update, so phones don't keep showing an old copy of the activity
+const BUILD = Date.now().toString(36);
 ---
 <div class="player" data-player>
   {number !== undefined && <span class="num">{number}</span>}
   {activity ? (
   <div class="frame activity">
-    <iframe src={url(`/play/${activity}/?embed`)} title={label} loading="lazy"></iframe>
+    <iframe src={url(`/play/${activity}/?embed&v=${BUILD}`)} title={label} loading="lazy"></iframe>
   </div>
   ) : (
   <div class="frame">
