@@ -133,6 +133,7 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
       function pause() {
         stage.classList.remove('on');
         art.pauseAnimations();
+        art.setCurrentTime(0);
         stop();
       }
       document.getElementById('start')!.addEventListener('click', go);
@@ -191,72 +192,76 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
       .stage:not(.on) .frame { filter: saturate(0.75) brightness(0.8); }
       @keyframes pulse { 50% { transform: translate(-50%, -50%) rotate(-6deg) scale(1.07); } }
 
-      /* ---------- the insert's pieces (nothing moves until the tap) ---------- */
-      .art [class*='fx-'] { transform-box: fill-box; transform-origin: center; animation-play-state: paused; }
-      .art [class*='fx-'] * { animation-play-state: paused; }
-      .on .art [class*='fx-'], .on .art [class*='fx-'] * { animation-play-state: running; }
-      .art [class*='fx-'], .art [class*='fx-'] * { animation-delay: calc(var(--n, 0) * var(--b)); }
+      /* ---------- the insert's pieces ----------
+         Each piece sits in a wrapper <g class="fx fx-name">. Nothing moves until the tap (.on);
+         pausing puts every piece back exactly as printed. --n = the piece's place in its row (for chases). */
+      .art .fx { transform-box: fill-box; transform-origin: center; }
+      .on .art .fx, .on .art .fx * { animation-delay: calc(var(--n, 0) * var(--b)); }
 
       /* colour blocks: swap colours on the beat */
-      .fx-bg { animation: bg calc(var(--b) * 8) steps(1) infinite; }
+      .on .fx-bg > * { animation: bg calc(var(--b) * 8) steps(1) infinite; }
       @keyframes bg { 0%, 75% { fill: #f15e22; } 75.01%, 87.5% { fill: #ed1c24; } 87.51%, 100% { fill: #ec008c; } }
-      .fx-tintblue { animation: tintblue calc(var(--b) * 8) steps(1) infinite; }
+      .on .fx-tintblue > * { animation: tintblue calc(var(--b) * 8) steps(1) infinite; }
       @keyframes tintblue { 0% { fill: #00b9f2; } 25% { fill: #00a651; } 50% { fill: #ec008c; } 75% { fill: #2e3192; } }
-      .fx-tintyel { animation: tintyel calc(var(--b) * 4) steps(1) infinite; }
+      .on .fx-tintyel > * { animation: tintyel calc(var(--b) * 4) steps(1) infinite; }
       @keyframes tintyel { 0% { fill: #fff200; } 50% { fill: #00b9f2; } }
-      .fx-tintbot { animation: tintblue calc(var(--b) * 8) steps(1) infinite reverse; }
-      .fx-magblock { fill: url(#gg-pink); }
-      .fx-bar { fill: url(#gg-green); }
-      .fx-strip { animation: swap calc(var(--b) * 2) steps(1) infinite; }
+      .on .fx-tintbot > * { animation: tintblue calc(var(--b) * 8) steps(1) infinite reverse; }
+      .on .fx-magblock > * { fill: url(#gg-pink); }
+      .on .fx-bar > * { fill: url(#gg-green); }
+      .on .fx-strip > * { animation: swap calc(var(--b) * 2) steps(1) infinite; }
       @keyframes swap { 0% { fill: #ec008c; } 50% { fill: #fff200; } }
-      .fx-blackstrip, .fx-blackbox { animation: ink calc(var(--b) * 2) steps(1) infinite; }
+      .on .fx-blackstrip > *, .on .fx-blackbox > * { animation: ink calc(var(--b) * 2) steps(1) infinite; }
       @keyframes ink { 0% { fill: #000; } 50% { fill: #283891; } }
-      .fx-box { animation: swap2 calc(var(--b) * 4) steps(1) infinite; }
+      .on .fx-box > rect { animation: swap2 calc(var(--b) * 4) steps(1) infinite; }
       @keyframes swap2 { 0% { fill: #f15e22; } 50% { fill: #fff200; } }
       /* the four squares behind the persimmons light up one after another */
-      .fx-cell { animation: cell calc(var(--b) * 4) ease-out infinite; }
+      .on .fx-cell > * { animation: cell calc(var(--b) * 4) ease-out infinite; }
       @keyframes cell { 0%, 10% { fill: #fff200; opacity: 1; } }
 
       /* words: neon colour cycling and blinking */
-      .fx-neon text:first-of-type { animation: neon calc(var(--b) * 4) steps(1) infinite; }
+      .on .fx-neon text:first-of-type { animation: neon calc(var(--b) * 4) steps(1) infinite; }
       @keyframes neon { 0% { fill: #ec008c; } 25% { fill: #fff200; } 50% { fill: #00b9f2; } 75% { fill: #6abd45; } }
-      .fx-blink text:first-of-type, .fx-blink:is(text) { animation: blink calc(var(--b) * 2) steps(1) infinite; }
-      .fx-blink2 text:first-of-type, .fx-blink2:is(text) { animation: blink calc(var(--b) * 2) steps(1) infinite calc(var(--b) * -1); }
+      .on .fx-blink text:first-of-type, .on .fx-blink > text { animation: blink calc(var(--b) * 2) steps(1) infinite; }
+      .on .fx-blink2 text:first-of-type, .on .fx-blink2 > text { animation: blink calc(var(--b) * 2) steps(1) infinite calc(var(--b) * -1); }
       @keyframes blink { 50% { fill: #fff200; } }
-      .fx-headline { animation: jolt calc(var(--b) * 4) steps(1) infinite; }
+      .on .fx-headline { animation: jolt calc(var(--b) * 4) steps(1) infinite; }
       @keyframes jolt { 0% { transform: none; } 25% { transform: translate(-1.5px, 1px) skewX(-3deg); } 50% { transform: translate(1px, -1px); } 75% { transform: scale(1.03); } }
-      .fx-wait { animation: thump var(--b) ease-out infinite; }
+      .on .fx-wait { animation: thump var(--b) ease-out infinite; }
 
       /* little light bulbs (항시대기중) chase each other */
-      .fx-bulb { animation: bulb calc(var(--b) * 5) steps(1) infinite; }
+      .on .fx-bulb > * { animation: bulb calc(var(--b) * 5) steps(1) infinite; }
       @keyframes bulb { 0% { fill: #fff200; } 20% { fill: #000; } }
-      .fx-star { animation: star calc(var(--b) * 4) steps(1) infinite; }
-      @keyframes star { 0% { fill: #fff200; transform: scale(1.4) rotate(36deg); } 25% { fill: #ec008c; transform: none; } }
+      .on .fx-star { animation: star calc(var(--b) * 4) steps(1) infinite; }
+      .on .fx-star > * { animation: starc calc(var(--b) * 4) steps(1) infinite; }
+      @keyframes star { 0% { transform: scale(1.4) rotate(36deg); } 25% { transform: none; } }
+      @keyframes starc { 0% { fill: #fff200; } 25% { fill: #ec008c; } }
 
       /* things that move */
-      .fx-big { animation: thump var(--b) ease-out infinite; }
+      .on .fx-big { animation: thump var(--b) ease-out infinite; }
       @keyframes thump { 0% { transform: scale(1.12); } 60%, 100% { transform: scale(1); } }
-      .fx-rays { animation: rays calc(var(--b) * 2) steps(1) infinite; }
+      .on .fx-rays { animation: rays calc(var(--b) * 2) steps(1) infinite; }
       @keyframes rays { 0% { transform: scale(1.12) rotate(15deg); } 50% { transform: scale(0.96); } }
-      .fx-kam { animation: hop calc(var(--b) * 2) ease-in-out infinite; }
+      .on .fx-kam { animation: hop calc(var(--b) * 2) ease-in-out infinite; }
       @keyframes hop { 0%, 100% { transform: none; } 25% { transform: translateY(-14%) rotate(-8deg); } 50% { transform: none; } }
-      .fx-mini { animation: hop var(--b) ease-in-out infinite; animation-delay: calc(var(--n) * var(--b) / 5) !important; }
-      .fx-phone { animation: ring calc(var(--b) * 2) linear infinite; }
+      .on .fx-mini { animation: hop var(--b) ease-in-out infinite; animation-delay: calc(var(--n) * var(--b) / 5) !important; }
+      .on .fx-phone { animation: ring calc(var(--b) * 2) linear infinite; }
       @keyframes ring { 0%, 50%, 100% { transform: none; } 5%, 15%, 25%, 35% { transform: rotate(14deg); } 10%, 20%, 30%, 40% { transform: rotate(-14deg); } }
-      .fx-spade { animation: flip calc(var(--b) * 2) steps(1) infinite; }
+      .on .fx-spade { animation: flip calc(var(--b) * 2) steps(1) infinite; }
       @keyframes flip { 50% { transform: scaleX(-1) scale(1.15); } }
-      .fx-emoji, .fx-emoji2 { animation: jump var(--b) ease-out infinite; }
+      .on .fx-emoji, .on .fx-emoji2 { animation: jump var(--b) ease-out infinite; }
       @keyframes jump { 0% { transform: translateY(-3px) scale(1.04); } 60%, 100% { transform: none; } }
-      .fx-person { transform-origin: 50% 100%; animation: dance calc(var(--b) * 2) steps(1) infinite; }
+      .art .fx-person { transform-origin: 50% 100%; }
+      .on .fx-person { animation: dance calc(var(--b) * 2) steps(1) infinite; }
       @keyframes dance { 0% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) translateY(-2px); } }
-      .fx-person + .fx-person { animation-direction: reverse; }
-      .fx-burst { animation: burst calc(var(--b) * 2) steps(1) infinite; }
+      .on .fx-person + .fx-person { animation-direction: reverse; }
+      .on .fx-burst { animation: burst calc(var(--b) * 2) steps(1) infinite; }
       @keyframes burst { 0% { transform: scale(1.08) rotate(-3deg); } 50% { transform: scale(0.97) rotate(2deg); } }
-      .fx-bubble { transform-origin: 30% 60%; animation: thump calc(var(--b) * 2) ease-out infinite calc(var(--b) * -1); }
+      .art .fx-bubble { transform-origin: 30% 60%; }
+      .on .fx-bubble { animation: thump calc(var(--b) * 2) ease-out infinite calc(var(--b) * -1); }
 
       /* people who don't want flashing get the insert holding still, with only gentle movement */
       @media (prefers-reduced-motion: reduce) {
-        .art [class*='fx-'], .art [class*='fx-'] *, .stage.on, .on .shine { animation: none !important; }
+        .art .fx, .art .fx *, .stage.on, .on .shine { animation: none !important; }
         .on .fx-big { animation: thump calc(var(--b) * 2) ease-out infinite !important; }
       }
     </style>
