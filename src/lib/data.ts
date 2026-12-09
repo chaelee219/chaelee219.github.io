@@ -2,6 +2,12 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type Entry = CollectionEntry<'entries'>;
 
+/**
+ * Five-step nav ((a) Prepare … (e) Recover) on the home, search and word pages, and in the
+ * phone menu. Hidden for now (12-09). Change to `true` to bring it all back.
+ */
+export const SHOW_STEP_NAV = false;
+
 export const STEPS = [
   { key: 'prepare', label: 'Prepare' },
   { key: 'equip', label: 'Equip' },

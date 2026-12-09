@@ -4,11 +4,11 @@ import Nav from '../components/Nav.astro';
 import Archive from '../components/Archive.astro';
 import VideoPlayer from '../components/VideoPlayer.astro';
 import Arrow from '../components/Arrow.astro';
-import { mediaUrl } from '../lib/data';
+import { mediaUrl, SHOW_STEP_NAV } from '../lib/data';
 import site from '../data/site.json';
 ---
 <Layout backToTop>
-  <div class="head desktop-only"><Nav /></div>
+  <div class:list={['head desktop-only', { 'no-steps': !SHOW_STEP_NAV }]}>{SHOW_STEP_NAV && <Nav />}</div>
 
   <Archive shuffle>
     <Fragment slot="bar">

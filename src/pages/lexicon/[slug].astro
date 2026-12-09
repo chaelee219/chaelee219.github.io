@@ -4,7 +4,7 @@ import HomeLink from '../../components/HomeLink.astro';
 import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import Archive from '../../components/Archive.astro';
-import { getEntries, getAllWords, wordSlug } from '../../lib/data';
+import { getEntries, getAllWords, wordSlug, SHOW_STEP_NAV } from '../../lib/data';
 
 export async function getStaticPaths() {
   const words = await getAllWords();
@@ -14,7 +14,7 @@ const { word } = Astro.props;
 const entries = (await getEntries()).filter((e) => e.data.tags.some((t) => wordSlug(t) === word.slug));
 ---
 <Layout title={word.label} backToTop>
-  <div class="head desktop-only"><Nav /></div>
+  <div class:list={['head desktop-only', { 'no-steps': !SHOW_STEP_NAV }]}>{SHOW_STEP_NAV && <Nav />}</div>
   <Archive entries={entries} shuffle empty={entries.length ? '' : 'No entries for this word yet.'}>
     <Fragment slot="bar"><HomeLink /><span class="tag">{word.label}</span></Fragment>
   </Archive>

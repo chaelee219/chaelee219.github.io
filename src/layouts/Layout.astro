@@ -3,7 +3,7 @@ import '../styles/global.css';
 import Arrow from '../components/Arrow.astro';
 import Search from '../components/Search.astro';
 import StepPhoto from '../components/StepPhoto.astro';
-import { STEPS, getLexicon, url } from '../lib/data';
+import { STEPS, SHOW_STEP_NAV, getLexicon, url } from '../lib/data';
 import site from '../data/site.json';
 
 interface Props {
@@ -58,21 +58,26 @@ const definition =
         </button>
         <hr class="dashed bar-line" />
       </div>
-      <ul class="menu-steps">
-        {STEPS.map((s, i) => (
-          <li class="menu-step">
-            <StepPhoto n={i + 1} />
-            <div>
-              <button class="menu-head upper" type="button" aria-expanded="false"><span class="lower">(<span class="step-letter">{"abcde"[i]}</span>)</span> {s.label}</button>
-              <ul class="menu-words" hidden>
-                {lexicon[s.key].map((w) => (
-                  <li><a href={url(`/lexicon/${w.slug}/`)}>{w.label}</a></li>
-                ))}
-              </ul>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {SHOW_STEP_NAV ? (
+        <ul class="menu-steps">
+          {STEPS.map((s, i) => (
+            <li class="menu-step">
+              <StepPhoto n={i + 1} />
+              <div>
+                <button class="menu-head upper" type="button" aria-expanded="false"><span class="lower">(<span class="step-letter">{"abcde"[i]}</span>)</span> {s.label}</button>
+                <ul class="menu-words" hidden>
+                  {lexicon[s.key].map((w) => (
+                    <li><a href={url(`/lexicon/${w.slug}/`)}>{w.label}</a></li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        /* While the five steps are hidden: the 5 breakfall frames in one row */
+        <div class="menu-photos">{[1, 2, 3, 4, 5].map((n) => <StepPhoto n={n} />)}</div>
+      )}
       <p class="menu-definition"><span class="italic">Breakfall</span> | 낙법 <Arrow /> {definition}</p>
       <div class="footer menu-footer">
         <hr class="dashed" />
@@ -159,6 +164,8 @@ const definition =
       body { display: flex; flex-direction: column; min-height: 100vh; }
       main { padding-top: var(--bar-h); flex: 1 0 auto; }
       .menu { display: none; }
+      /* Home/search/word pages with the five-step nav hidden: just enough room to clear the search + photos */
+      body .head.no-steps { height: 190px; padding-top: 0; }
 
       .footer { background: var(--yellow); padding: 7px 18px 10px; margin-top: 80px; }
       .footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 50px; padding-top: 7px; }
@@ -187,6 +194,9 @@ const definition =
         .menu-words a { display: inline-block; padding: 1px; }
         .menu-words a:active, .menu-words a:hover { background: var(--blue); }
         .menu-definition { margin: 105px 0 0; max-width: 340px; }
+        .menu-photos { margin-top: 94px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; opacity: 0.75; }
+        .menu-photos .photo { width: 100%; height: auto; aspect-ratio: 1; }
+        .menu-photos + .menu-definition { margin-top: 29px; }
         .menu-footer { margin: auto -26px 0 -25px; padding-top: 60px; background: transparent; }
         .menu-footer .dashed { margin: 0 18px 0 18px; }
         .menu-footer ul { padding: 7px 0 10px; }
