@@ -40,7 +40,7 @@ const B = art.bottle;
     <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
   </head>
   <body>
-    <div class="stage" id="stage" data-thoughts={JSON.stringify(thoughts)}>
+    <div class="stage" id="stage" data-thoughts={JSON.stringify(thoughts)} data-snd-spray={url('/play/thought-exterminator/spray.mp3')} data-snd-gameover={url('/play/thought-exterminator/gameover.mp3')}>
       <header class="banner" id="banner">
         <div class="home"><HomeLink /></div>
         <h1 class="title" aria-label="잡생각 박멸제" set:html={piece('header')} />
@@ -89,6 +89,28 @@ const B = art.bottle;
       const doneImg = document.getElementById('done-img') as HTMLImageElement;
       const doneText = document.getElementById('done-text')!;
       let left = SPRAYS;
+
+      // ---------- sound: Lucy's spray (spray.mp3) on every spray, gameover.mp3 when the bottle runs dry ----------
+      const AC = window.AudioContext || (window as any).webkitAudioContext;
+      const ac: AudioContext | null = AC ? new AC() : null;
+      const sounds: Record<string, AudioBuffer> = {};
+      if (ac) for (const k of ['spray', 'gameover']) {
+        fetch(stage.dataset['snd' + k[0].toUpperCase() + k.slice(1)]!)
+          .then((r) => r.arrayBuffer())
+          .then((b) => new Promise<AudioBuffer>((ok, no) => ac.decodeAudioData(b, ok, no)))
+          .then((d) => { sounds[k] = d; })
+          .catch(() => {});
+      }
+      function play(k: string) {
+        if (!ac || !sounds[k]) return;
+        if (ac.state === 'suspended') ac.resume();
+        const src = ac.createBufferSource();
+        src.buffer = sounds[k];
+        src.connect(ac.destination);
+        src.start();
+      }
+      // browsers only allow sound after a tap or click
+      addEventListener('pointerdown', () => { if (ac && ac.state === 'suspended') ac.resume(); }, { capture: true });
       function setLevel() { level.style.transform = `translateY(${(1 - left / SPRAYS) * (liquidH + 2)}px)`; }
       const mist = document.getElementById('mist')!;
       const banner = document.getElementById('banner')!;
@@ -202,6 +224,7 @@ const B = art.bottle;
       function sprayOnce() {
         if (ended || left <= 0) return;
         left--; setLevel();
+        play('spray');
         const len = Math.max(40, bottleH * 0.4);
         drawMist(len);
         bottle.classList.remove('pump'); void bottle.offsetWidth; bottle.classList.add('pump');
@@ -265,6 +288,7 @@ const B = art.bottle;
         doneImg.src = done.dataset[empty ? 'imgEmpty' : 'imgDone']!;
         doneText.textContent = done.dataset[empty ? 'textEmpty' : 'textDone']!;
         stage.classList.toggle('empty', empty);
+        if (empty) play('gameover');
         touches.clear(); dragId = secondId = null;
         stage.classList.add('cleared');
         // only the pink ground: the sliding strip and boxes leave, the bottle goes back to its corner
