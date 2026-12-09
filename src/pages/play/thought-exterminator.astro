@@ -347,7 +347,9 @@ const B = art.bottle;
 
       replay.addEventListener('click', () => {
         ended = false;
-        left = SPRAYS; setLevel();
+        // The bottle carries over between rounds; it's only refilled once it has run dry
+        if (left <= 0) left = SPRAYS;
+        setLevel();
         stage.classList.remove('empty');
         bottle.classList.remove('homing');
         spawn(); measure(); home();
