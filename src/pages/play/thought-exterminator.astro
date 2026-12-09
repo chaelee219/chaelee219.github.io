@@ -89,6 +89,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       type Thought = { el: HTMLElement; x: number; y: number; vx: number; vy: number; w: number; h: number; t: number; alive: boolean };
       let thoughts: Thought[] = [];
       let W = 0, H = 0, unit = 1, top = 0; // top = bottom edge of the title banner
+      let ended = false; // true on the finish screen
       // p = where the nozzle tip is (the "hot spot" you aim with)
       const p = { x: 0, y: 0 };
       let bottleH = 200, bottleW = 125;
@@ -104,8 +105,18 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         bottleH = Math.max(70, Math.min(260, (H - top) * 0.55, W * 0.6));
         bottleW = bottleH * BOTTLE_RATIO;
         bottle.style.height = bottleH + 'px';
+        stage.style.setProperty('--top', top + 'px');
+        stage.style.setProperty('--stage-h', H + 'px');
         stage.style.setProperty('--piece', Math.max(0.5, Math.min(2.2, unit / 330)) + '');
         thoughts.forEach((t) => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; });
+        if (ended) home(); else clampBottle();
+      }
+
+      // The bottle's resting place: bottom right corner
+      function home() {
+        const m = Math.max(12, unit * 0.04);
+        p.x = W - m - bottleW * (1 - NOZZLE.x);
+        p.y = H - m - bottleH * (1 - NOZZLE.y);
         clampBottle();
       }
 
@@ -204,7 +215,13 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
 
       function finish() {
         stopSpray();
+        ended = true;
+        touches.clear(); dragId = secondId = null;
         stage.classList.add('cleared');
+        // only the pink ground: the sliding strip and boxes leave, the bottle goes back to its corner
+        drift.classList.add('off');
+        bottle.classList.add('homing');
+        home();
         done.hidden = false;
       }
 
@@ -230,6 +247,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       const onUI = (e: Event) => (e.target as HTMLElement).closest('a, button');
 
       stage.addEventListener('pointermove', (e) => {
+        if (ended) return;
         if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
           p.x = e.clientX - stage.getBoundingClientRect().left;
           p.y = e.clientY - stage.getBoundingClientRect().top;
@@ -248,7 +266,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       });
 
       stage.addEventListener('pointerdown', (e) => {
-        if (onUI(e)) return;
+        if (onUI(e) || ended) return;
         if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
           if (e.button !== 0) return;
           startSpray();
@@ -279,7 +297,13 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { stopSpray(); stage.classList.remove('aiming'); } });
       stage.addEventListener('contextmenu', (e) => e.preventDefault());
 
-      replay.addEventListener('click', () => { spawn(); measure(); });
+      replay.addEventListener('click', () => {
+        ended = false;
+        bottle.classList.remove('homing');
+        spawn(); measure(); home();
+        drift.classList.remove('off');
+        pieces.forEach((el) => { el.getAnimations().forEach((a) => a.cancel()); slide(el, true); });
+      });
 
       // ---------- background: navy strip and green boxes slide through, right to left ----------
       const pieces = [...drift.querySelectorAll<HTMLElement>('.piece')];
@@ -293,7 +317,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
           { duration: dur, easing: 'linear', delay: first ? 0 : Math.random() * 2500 },
         );
         if (first) anim.currentTime = Math.random() * dur * 0.8; // already on screen when the page opens
-        anim.onfinish = () => slide(el);
+        anim.onfinish = () => { if (!ended) slide(el); };
       }
 
       // ---------- animation loop ----------
@@ -343,7 +367,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       }
 
       measure();
-      p.x = W * 0.68; p.y = top + (H - top) * 0.3;
+      home();
       spawn();
       measure();
       clampBottle();
@@ -409,7 +433,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       .hint.gone { opacity: 0; }
 
       .done {
-        position: absolute; inset: 0; z-index: 4;
+        position: absolute; inset: var(--top, 0) 0 0 0; z-index: 4;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
         pointer-events: none; animation: appear 0.8s ease-out both;
       }
@@ -419,8 +443,12 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       .stage.mini .thoughts, .stage.mini .bottle, .stage.mini .hint, .stage.mini .mist, .stage.mini .done { display: none; }
       .stage.mini { cursor: auto !important; }
       .done .btn { pointer-events: auto; }
-      .done-text { margin: 0; }
-      .headache { width: clamp(70px, 22vmin, 170px); height: auto; }
+      .done-text { margin: 0; font-size: calc(var(--size) * 2); }
+      .headache { height: min(400px, 52vmin, calc((var(--stage-h, 100vh) - var(--top, 0px)) * 0.62)); width: auto; }
+      .drift { transition: opacity 0.5s ease; }
+      .drift.off { opacity: 0; }
+      .bottle.homing { transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.3, 1); }
+      .stage.cleared { cursor: auto !important; }
 
       .mist { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
       .mist .puff { animation: puff 0.45s ease-out forwards; }
