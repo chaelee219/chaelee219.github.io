@@ -41,7 +41,8 @@ const cars = art.cars.map((c, i) => {
 });
 // End screen: every kind of figure from the insert, in orange, moving past in rows
 const stampSvgs = art.stamps.map((s) => ({ viewBox: s.box.join(' '), ratio: s.box[2] / s.box[3], html: art.cars[s.car - 1].peopleHtml }));
-const rows = [stampSvgs, [...stampSvgs.slice(3), ...stampSvgs.slice(0, 3)], [...stampSvgs.slice(5), ...stampSvgs.slice(0, 5)]];
+// Only a top and a bottom row, so nothing sits behind the sign and the box
+const rows = [stampSvgs, [...stampSvgs.slice(3), ...stampSvgs.slice(0, 3)]];
 const seatCenters = SEATS.map(([a, b]) => sx((a + b) / 2));
 const [pdx, pdy] = art.promptOffset;      // one-line box (like car 8)
 const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
@@ -300,7 +301,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
       }
       const person = (car, idx) => car.querySelector(`.person[data-i="${idx}"]`);
       function dropBag(car, i, seat) {
-        if (car.querySelector(`.bag[data-seat="${seat}"]:not(.gone)`)) return;
+        if (car.querySelector(`.bag[data-seat="${seat}"]`)) return;
         const [ox, oy] = origins[i];
         const g = document.createElementNS(NS, 'g');
         g.setAttribute('class', 'bag'); g.dataset.seat = seat;
@@ -308,8 +309,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         g.setAttribute('transform', `translate(${x} ${y}) scale(${s})`);
         g.innerHTML = '<g class="bag-in"><path d="M-12 -38 C-12 -56 12 -56 12 -38" fill="none" stroke="#1c1b3a" stroke-width="6" stroke-linecap="round"/><rect x="-23" y="-40" width="46" height="40" rx="7" fill="#1c1b3a"/></g>';
         car.querySelector('.bags').appendChild(g);
-        sfx.bag();
-        setTimeout(() => { g.classList.add('gone'); setTimeout(() => g.remove(), 400); }, 1600);
+        sfx.bag();   // the bag stays on the seat (cleared on Ride again)
       }
       function wrong(car, i, seat) {
         sfx.wrong();
@@ -358,7 +358,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
       });
 
       function start() {
-        cars.forEach((c) => { c.classList.remove('solved', 'shake', 'hush', 'looking'); c.querySelectorAll('.mark.on').forEach((m) => m.classList.remove('on')); });
+        cars.forEach((c) => { c.classList.remove('solved', 'shake', 'hush', 'looking'); c.querySelectorAll('.mark.on, .bag').forEach((m) => m.classList.contains('bag') ? m.remove() : m.classList.remove('on')); });
         at = 0; progress = 0; found = new Set(); setCurrent(); layout(false);
       }
       function openDoors() {
@@ -470,13 +470,12 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
   .dance-b { visibility: hidden; animation: pose-on 0.92s steps(1) infinite; animation-delay: -0.46s; }
 
   /* End screen background: all the figures, in orange, riding past */
-  .endbg { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-around; padding: 3% 0; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  .endbg { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 3% 0; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
   .stage.at-end .endbg { opacity: 1; }
   .stage.at-end .car:not(.current) { opacity: 0; }
   .endrow { overflow: hidden; height: 22%; }
   .endrow-track { display: flex; gap: 4vh; height: 100%; width: max-content; animation: ride 40s linear infinite; }
   .endrow.r1 .endrow-track { animation-direction: reverse; animation-duration: 48s; }
-  .endrow.r2 .endrow-track { animation-duration: 56s; }
   .stamp { height: 100%; width: auto; flex: none; overflow: hidden; }
   .stamp * { fill: #f58620 !important; }
   .stamp .cls-24 { fill: none !important; stroke: #f58620; }
