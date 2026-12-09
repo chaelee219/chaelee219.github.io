@@ -179,7 +179,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
         o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
       }
-      function noise(start, dur, { vol = 0.15, from = 400, to = 1200, q = 0.8 } = {}) {
+      function noise(start, dur, { vol = 0.15, from = 400, to = 1200, q = 0.8, fade } = {}) {
         if (!audio()) return;
         const t = ac.currentTime + start, len = Math.ceil(ac.sampleRate * dur);
         const buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
@@ -187,7 +187,10 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         const src = ac.createBufferSource(); src.buffer = buf;
         const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q;
         f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
-        const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur);
+        const g = ac.createGain(); g.gain.setValueAtTime(0, t);
+        if (fade) { g.gain.linearRampToValueAtTime(vol, t + fade); g.gain.setValueAtTime(vol, t + dur - fade); }
+        else g.gain.linearRampToValueAtTime(vol, t + dur * 0.3);
+        g.gain.linearRampToValueAtTime(0, t + dur);
         src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t + dur);
       }
       const sfx = {
@@ -196,11 +199,10 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         wrong: () => { tone(620, 0, 0.16, { type: 'square', vol: 0.06 }); },   // beep
         bag: () => { noise(0, 0.12, { vol: 0.2, from: 300, to: 150, q: 1.5 }); },
         pick: () => { tone(1320, 0, 0.5, { type: 'sine', vol: 0.22 }); tone(2640, 0, 0.25, { type: 'sine', vol: 0.05 }); },   // ding
-        train: () => { noise(0, 0.95, { vol: 0.12, from: 200, to: 900 }); [0.12, 0.3, 0.55, 0.73].forEach((s) => tone(70, s, 0.08, { type: 'square', vol: 0.06 })); },
         // a subway passing: rumble swells and fades, wheels clack over the joints
         end: () => {
-          noise(0, 3.2, { vol: 0.22, from: 120, to: 500, q: 0.6 });
-          noise(0.6, 2.0, { vol: 0.08, from: 1800, to: 900, q: 1.2 });
+          noise(0, 4.2, { vol: 0.22, from: 140, to: 420, q: 0.6, fade: 1.3 });
+          noise(0.8, 2.6, { vol: 0.07, from: 1800, to: 900, q: 1.2, fade: 1 });
           for (let k = 0; k < 14; k++) { const t = 0.35 + k * 0.19; const v = 0.1 * Math.sin((k / 13) * Math.PI) + 0.02; tone(85, t, 0.07, { type: 'square', vol: v }); tone(85, t + 0.07, 0.07, { type: 'square', vol: v * 0.8 }); }
         },
       };
@@ -220,6 +222,17 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         step(); beat = setInterval(step, 230);
       }
       function stopBeat() { clearInterval(beat); beat = null; }
+      // End screen: the passing subway, looped. Each pass fades in and out, and the next one
+      // starts as the last one fades, so it rolls on naturally.
+      let passing;
+      function startPassing() {
+        if (passing || !ac) return;
+        sfx.end(); passing = setInterval(sfx.end, 2900);   // 4.2 s pass, 1.3 s crossfade
+      }
+      function stopPassing() {
+        clearInterval(passing); passing = null;
+        if (ac && master) { const t = ac.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + 0.4); master.gain.linearRampToValueAtTime(0.5, t + 0.9); }
+      }
       stage.addEventListener('pointerdown', () => { audio(); if (at === 7 && progress <= 7) startBeat(); }, { once: true });
 
       /* ---------- layout ---------- */
@@ -274,6 +287,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         cars.forEach((c, i) => c.classList.toggle('current', i === at));
         stage.classList.toggle('at-end', at === total);
         if (at === 7 && progress <= 7) startBeat(); else stopBeat();
+        if (at !== total) stopPassing();
         updateNav();
       }
       function goTo(i, sound = true) {
@@ -281,8 +295,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         at = i; locked = true; found = new Set();
         if (at === progress) cars[at]?.querySelectorAll('.mark.on').forEach((m) => m.classList.remove('on'));
         setCurrent(); layout(true);
-        if (sound && SLIDE_MS) sfx.train();
-        timer = setTimeout(() => { locked = false; if (at === total) sfx.end(); }, SLIDE_MS);
+        timer = setTimeout(() => { locked = false; if (at === total) startPassing(); }, SLIDE_MS);
       }
       backBtn.addEventListener('click', () => { if (at > 0) goTo(at - 1); });
       contBtn.addEventListener('click', () => goTo(progress));
@@ -372,7 +385,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
         setTimeout(() => { locked = false; }, reduce ? 0 : 1100);
       }
       document.getElementById('replay').addEventListener('click', () => {
-        doors.classList.remove('open'); locked = true;
+        doors.classList.remove('open'); locked = true; stopPassing();
         setTimeout(() => { start(); openDoors(); }, reduce ? 0 : 1000);
       });
 
