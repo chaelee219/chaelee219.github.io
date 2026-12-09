@@ -1,0 +1,378 @@
+---
+// 잡생각 박멸제 · Random Thought Exterminator
+// Permanent address (for the NFC tag): /play/thought-exterminator/
+// The entry page shows the same page inside its 16:9 frame (with ?embed, which hides the HOME button).
+//
+// What to edit:
+//   - the floating thoughts: src/data/play/thought-exterminator.txt (one per line)
+//   - the bottle picture:    public/play/thought-exterminator/bottle.png
+//     (cut out of the insert artwork; if you replace it, keep the nozzle in the same spot or adjust NOZZLE below)
+import '../../styles/global.css';
+import HomeLink from '../../components/HomeLink.astro';
+import { url } from '../../lib/data';
+import raw from '../../data/play/thought-exterminator.txt?raw';
+
+const thoughts = raw
+  .split('\n')
+  .map((l) => l.trim())
+  .filter((l) => l && !l.startsWith('#'));
+const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>잡생각 박멸제 · Breakfall | 낙법</title>
+    <meta name="theme-color" content="#f0db3f" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" as="image" href={url('/play/thought-exterminator/bottle.png')} />
+    <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
+  </head>
+  <body>
+    <div class="stage" id="stage" data-thoughts={JSON.stringify(thoughts)}>
+      <div class="home"><HomeLink /></div>
+
+      <div class="thoughts" id="thoughts" aria-live="polite"></div>
+
+      <p class="hint" id="hint">Spray away the 잡생각 · 잡생각을 뿌려 없애세요</p>
+
+      <div class="done" id="done" hidden>
+        <p class="done-text">{doneText}</p>
+        <button class="btn" type="button" id="replay">Replay</button>
+      </div>
+
+      <svg class="mist" id="mist" aria-hidden="true"></svg>
+      <img class="bottle" id="bottle" src={url('/play/thought-exterminator/bottle.png')} alt="잡생각 박멸제 spray bottle" draggable="false" />
+    </div>
+
+    <script>
+      // ---------- settings ----------
+      // Nozzle tip as a fraction of the bottle picture (x, y), and the direction the spray leaves it.
+      const NOZZLE = { x: 0.232, y: 0.197 };
+      const SPRAY_ANGLE = Math.atan2(0.53, -0.85); // left and a little down, like the insert
+      const HOLD_REPEAT = 170; // ms between sprays while the button / second finger is held
+
+      const stage = document.getElementById('stage')!;
+      const layer = document.getElementById('thoughts')!;
+      const bottle = document.getElementById('bottle') as HTMLImageElement;
+      const mist = document.getElementById('mist')!;
+      const hint = document.getElementById('hint')!;
+      const done = document.getElementById('done')!;
+      const replay = document.getElementById('replay')!;
+      const words: string[] = JSON.parse(stage.dataset.thoughts || '[]');
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      type Thought = { el: HTMLElement; x: number; y: number; vx: number; vy: number; w: number; h: number; t: number; alive: boolean };
+      let thoughts: Thought[] = [];
+      let W = 0, H = 0, unit = 1;
+      // p = where the nozzle tip is (the "hot spot" you aim with)
+      const p = { x: 0, y: 0 };
+      let bottleH = 200, bottleW = 125;
+
+      function measure() {
+        const r = stage.getBoundingClientRect();
+        W = r.width; H = r.height;
+        unit = Math.min(W, H);
+        bottleH = Math.max(70, Math.min(250, H * 0.4, W * 0.5));
+        bottleW = bottleH * (400 / 639);
+        bottle.style.height = bottleH + 'px';
+        stage.style.setProperty('--fs', Math.max(10, Math.min(22, unit * 0.045)) + 'px');
+        thoughts.forEach((t) => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; });
+        clampBottle();
+      }
+
+      function clampBottle() {
+        p.x = Math.max(4, Math.min(W - 4, p.x));
+        p.y = Math.max(4, Math.min(H - 4, p.y));
+        bottle.style.transform = `translate(${p.x - NOZZLE.x * bottleW}px, ${p.y - NOZZLE.y * bottleH}px)`;
+      }
+
+      // ---------- thoughts ----------
+      function spawn() {
+        layer.textContent = '';
+        thoughts = words.map((text, i) => {
+          const el = document.createElement('span');
+          el.className = 'thought';
+          el.innerHTML = `<span class="word">${text.replace(/</g, '&lt;')}</span>`;
+          el.style.animationDelay = i * 60 + 'ms';
+          layer.appendChild(el);
+          const speed = (calm ? 6 : 18) + Math.random() * (calm ? 6 : 22);
+          const a = Math.random() * Math.PI * 2;
+          return { el, x: 0, y: 0, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, w: el.offsetWidth, h: el.offsetHeight, t: Math.random() * 100, alive: true };
+        });
+        // spread them out on a loose grid so they don't start on top of each other
+        const cols = Math.ceil(Math.sqrt(thoughts.length * (W / H)));
+        const rows = Math.ceil(thoughts.length / cols);
+        const order = thoughts.map((_, i) => i).sort(() => Math.random() - 0.5);
+        order.forEach((n, i) => {
+          const t = thoughts[n];
+          const cw = W / cols, ch = H / rows;
+          t.x = (i % cols) * cw + Math.random() * Math.max(0, cw - t.w);
+          t.y = Math.floor(i / cols) * ch + Math.random() * Math.max(0, ch - t.h);
+        });
+        done.hidden = true;
+        stage.classList.remove('cleared');
+      }
+
+      // ---------- spraying ----------
+      let spraying = false;
+      let sprayTimer = 0;
+      let firstHit = false;
+
+      function sprayOnce() {
+        const len = Math.max(40, bottleH * 0.42);
+        drawMist(len);
+        bottle.classList.remove('pump'); void bottle.offsetWidth; bottle.classList.add('pump');
+        // Hit area: a generous circle covering the nozzle and the mist in front of it
+        const cx = p.x + Math.cos(SPRAY_ANGLE) * len * 0.5;
+        const cy = p.y + Math.sin(SPRAY_ANGLE) * len * 0.5;
+        const r = len * 0.75;
+        for (const t of thoughts) {
+          if (!t.alive) continue;
+          // distance from the circle centre to the nearest point of the thought's box
+          const nx = Math.max(t.x, Math.min(cx, t.x + t.w));
+          const ny = Math.max(t.y, Math.min(cy, t.y + t.h));
+          if ((nx - cx) ** 2 + (ny - cy) ** 2 <= r * r) kill(t);
+        }
+      }
+
+      function drawMist(len: number) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const g = document.createElementNS(ns, 'g');
+        g.setAttribute('class', 'puff');
+        for (let i = -2; i <= 2; i++) {
+          const a = SPRAY_ANGLE + i * 0.2 + (Math.random() - 0.5) * 0.08;
+          const l = len * (0.8 + Math.random() * 0.35);
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', String(p.x + Math.cos(a) * 6));
+          line.setAttribute('y1', String(p.y + Math.sin(a) * 6));
+          line.setAttribute('x2', String(p.x + Math.cos(a) * l));
+          line.setAttribute('y2', String(p.y + Math.sin(a) * l));
+          g.appendChild(line);
+        }
+        for (let i = 0; i < 7; i++) {
+          const a = SPRAY_ANGLE + (Math.random() - 0.5) * 0.9;
+          const l = len * (0.7 + Math.random() * 0.6);
+          const c = document.createElementNS(ns, 'circle');
+          c.setAttribute('cx', String(p.x + Math.cos(a) * l));
+          c.setAttribute('cy', String(p.y + Math.sin(a) * l));
+          c.setAttribute('r', String(1 + Math.random() * 1.8));
+          g.appendChild(c);
+        }
+        mist.appendChild(g);
+        setTimeout(() => g.remove(), 450);
+      }
+
+      function kill(t: Thought) {
+        t.alive = false;
+        t.el.classList.add('hit');
+        if (!firstHit) { firstHit = true; hint.classList.add('gone'); }
+        t.el.querySelector('.word')!.addEventListener('animationend', (e) => {
+          if ((e as AnimationEvent).animationName !== 'evaporate') return;
+          t.el.remove();
+          if (thoughts.every((x) => !x.alive) && !layer.children.length) finish();
+        });
+      }
+
+      function finish() {
+        stopSpray();
+        stage.classList.add('cleared');
+        done.hidden = false;
+      }
+
+      function startSpray() {
+        if (spraying) return;
+        spraying = true;
+        sprayOnce();
+        sprayTimer = window.setInterval(sprayOnce, HOLD_REPEAT);
+      }
+      function stopSpray() {
+        spraying = false;
+        clearInterval(sprayTimer);
+      }
+
+      // ---------- controls ----------
+      // Mouse / pen: the nozzle sits right on the pointer; press (and hold) to spray.
+      // Touch: drag anywhere to move the bottle (it moves with your finger, so your finger never covers the target);
+      //        tap to spray, or keep one finger dragging and tap/hold with a second finger.
+      const touches = new Map<number, { x: number; y: number; sx: number; sy: number; time: number }>();
+      let dragId: number | null = null;
+      let secondId: number | null = null;
+
+      const onUI = (e: Event) => (e.target as HTMLElement).closest('a, button');
+
+      stage.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+          p.x = e.clientX - stage.getBoundingClientRect().left;
+          p.y = e.clientY - stage.getBoundingClientRect().top;
+          clampBottle();
+          stage.classList.add('aiming');
+          return;
+        }
+        const tt = touches.get(e.pointerId);
+        if (!tt) return;
+        if (e.pointerId === dragId) {
+          p.x += e.clientX - tt.x;
+          p.y += e.clientY - tt.y;
+          clampBottle();
+        }
+        tt.x = e.clientX; tt.y = e.clientY;
+      });
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (onUI(e)) return;
+        if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+          if (e.button !== 0) return;
+          startSpray();
+          return;
+        }
+        e.preventDefault();
+        stage.setPointerCapture(e.pointerId);
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, time: performance.now() });
+        if (dragId === null) dragId = e.pointerId;
+        else if (secondId === null) { secondId = e.pointerId; startSpray(); }
+      });
+
+      const end = (e: PointerEvent) => {
+        if (e.pointerType === 'mouse' || e.pointerType === 'pen') { stopSpray(); return; }
+        const tt = touches.get(e.pointerId);
+        touches.delete(e.pointerId);
+        if (!tt) return;
+        if (e.pointerId === secondId) { secondId = null; stopSpray(); }
+        if (e.pointerId === dragId) {
+          const moved = Math.hypot(e.clientX - tt.sx, e.clientY - tt.sy);
+          if (e.type === 'pointerup' && moved < 10 && performance.now() - tt.time < 300) sprayOnce();
+          dragId = secondId; // the other finger (if any) takes over moving
+          secondId = null; stopSpray();
+        }
+      };
+      stage.addEventListener('pointerup', end);
+      stage.addEventListener('pointercancel', end);
+      stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { stopSpray(); stage.classList.remove('aiming'); } });
+      stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      replay.addEventListener('click', () => { spawn(); measure(); });
+
+      // ---------- animation loop ----------
+      let last = performance.now();
+      function frame(now: number) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const cx = p.x + Math.cos(SPRAY_ANGLE) * bottleH * 0.2;
+        const cy = p.y + Math.sin(SPRAY_ANGLE) * bottleH * 0.2;
+        for (const t of thoughts) {
+          if (!t.alive) continue;
+          t.t += dt;
+          // slow organic wander: the heading turns a little all the time
+          const turn = Math.sin(t.t * 0.7 + t.w) * 0.6 * dt;
+          const c = Math.cos(turn), s = Math.sin(turn);
+          [t.vx, t.vy] = [t.vx * c - t.vy * s, t.vx * s + t.vy * c];
+          let x = t.x + t.vx * dt, y = t.y + t.vy * dt;
+          // thoughts shy away a little from the bottle, so you have to chase them
+          const dx = x + t.w / 2 - cx, dy = y + t.h / 2 - cy;
+          const d = Math.hypot(dx, dy), shy = unit * 0.28;
+          if (d < shy && d > 0 && !calm) {
+            const push = (1 - d / shy) * 55 * dt;
+            x += (dx / d) * push; y += (dy / d) * push;
+          }
+          if (x < 0) { x = 0; t.vx = Math.abs(t.vx); }
+          if (y < 0) { y = 0; t.vy = Math.abs(t.vy); }
+          if (x > W - t.w) { x = W - t.w; t.vx = -Math.abs(t.vx); }
+          if (y > H - t.h) { y = H - t.h; t.vy = -Math.abs(t.vy); }
+          t.x = x; t.y = y;
+          const bob = Math.sin(t.t * 1.6) * 2;
+          t.el.style.transform = `translate(${x}px, ${y + bob}px)`;
+        }
+        // keep thoughts from piling on top of each other
+        for (let i = 0; i < thoughts.length; i++) {
+          const a = thoughts[i]; if (!a.alive) continue;
+          for (let j = i + 1; j < thoughts.length; j++) {
+            const b = thoughts[j]; if (!b.alive) continue;
+            const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + 6;
+            const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + 4;
+            if (ox <= 0 || oy <= 0) continue;
+            const k = Math.min(1, 60 * dt);
+            if (ox / a.w < oy / a.h) { const s = (a.x < b.x ? -1 : 1) * ox * 0.5 * k; a.x += s; b.x -= s; }
+            else { const s = (a.y < b.y ? -1 : 1) * oy * 0.5 * k; a.y += s; b.y -= s; }
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+
+      measure();
+      p.x = W * 0.72; p.y = H * 0.55;
+      spawn();
+      measure();
+      clampBottle();
+      new ResizeObserver(measure).observe(stage);
+      requestAnimationFrame(frame);
+    </script>
+
+    <style is:global>
+      html, body { height: 100%; overflow: hidden; }
+      body { overscroll-behavior: none; }
+      .stage {
+        position: fixed; inset: 0; overflow: hidden;
+        background: var(--bg);
+        touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      }
+      @media (hover: hover) and (pointer: fine) { .stage.aiming { cursor: none; } }
+
+      .home { position: absolute; z-index: 5; top: 14px; left: 17px; }
+      .embed .home { display: none; }
+
+      .thoughts { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+      .thought {
+        position: absolute; left: 0; top: 0; will-change: transform;
+        font-size: var(--fs, 16px); line-height: 1.15; white-space: nowrap;
+        animation: appear 0.6s ease-out both;
+      }
+      .word { display: inline-block; background: var(--yellow); padding: 0 0.12em; }
+      .thought.hit .word { animation: wiggle 0.42s ease-in-out, evaporate 1.3s ease-in 0.42s forwards; }
+      @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes wiggle {
+        0%, 100% { transform: rotate(0); }
+        20% { transform: rotate(-7deg) translateX(-2px); }
+        40% { transform: rotate(6deg) translateX(2px); }
+        60% { transform: rotate(-5deg) translateX(-1px); }
+        80% { transform: rotate(3deg); }
+      }
+      @keyframes evaporate {
+        0% { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); }
+        30% { background: var(--yellow-soft); }
+        100% { transform: translateY(-70px) scale(1.15, 1.3); opacity: 0; filter: blur(7px); letter-spacing: 0.25em; background: transparent; }
+      }
+
+      .hint {
+        position: absolute; left: 0; right: 0; bottom: 16px; margin: 0; text-align: center;
+        pointer-events: none; transition: opacity 0.8s ease;
+      }
+      .hint.gone { opacity: 0; }
+
+      .done {
+        position: absolute; inset: 0; z-index: 4;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        pointer-events: none; animation: appear 0.8s ease-out both;
+      }
+      .done[hidden] { display: none; }
+      .done .btn { pointer-events: auto; }
+      .done-text { margin: 0; font-size: var(--fs, 16px); }
+
+      .mist { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+      .mist .puff { animation: puff 0.45s ease-out forwards; }
+      .mist line { stroke: var(--note); stroke-width: 1.5; stroke-dasharray: 4 4; stroke-linecap: round; }
+      .mist circle { fill: var(--note); }
+      @keyframes puff { from { opacity: 1; } to { opacity: 0; } }
+
+      .bottle {
+        position: absolute; left: 0; top: 0; z-index: 3; width: auto; max-width: none;
+        pointer-events: none; will-change: transform;
+        filter: drop-shadow(0 0 0.6px var(--ink)) drop-shadow(0 0 0.6px var(--ink));
+      }
+      .bottle.pump { animation: pump 0.17s ease-out; }
+      @keyframes pump { 50% { scale: 0.96 1.02; } }
+      .embed .hint { bottom: 8px; }
+    </style>
+  </body>
+</html>

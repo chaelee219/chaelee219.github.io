@@ -1,0 +1,15 @@
+# 잡생각 박멸제 (Random Thought Exterminator) — the floating thoughts.
+# One thought per line. Lines starting with # are ignored.
+# PLACEHOLDERS: replace these with the real 잡생각.
+잡생각 01
+잡생각 02
+잡생각 03
+잡생각 04
+잡생각 05
+잡생각 06
+잡생각 07
+잡생각 08
+잡생각 09
+잡생각 10
+잡생각 11
+잡생각 12
