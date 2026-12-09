@@ -5,10 +5,11 @@
 //
 // What to edit:
 //   - the floating thoughts: src/data/play/thought-exterminator.txt (one per line)
-//   - the bottle:            public/play/thought-exterminator/bottle.svg (artboard 6 of ToT_Inserts.svg;
-//                            if you replace it, keep the nozzle in the same spot or adjust NOZZLE below)
+//   - the bottle:            "bottle" in thought-exterminator-art.json (artboard 6 of ToT_Inserts.svg; the teal
+//                            liquid drops one step per spray, SPRAYS below; keep the nozzle in the same spot or adjust NOZZLE)
 //   - title, green boxes, legend: src/data/play/thought-exterminator-art.json (shapes copied from ToT_Inserts.svg)
-//   - navy strip / head box: strip.png, headache.png in public/play/thought-exterminator/ (cut from the insert)
+//   - navy strip / head boxes: strip.png, headache.png (all cleared), headache-out.png (ran out of spray)
+//                            in public/play/thought-exterminator/
 //   The insert's lettering fonts (HeadLineA etc.) can't be used on the web, so title-font.woff2 (Black Han Sans)
 //   stands in until the text arrives outlined.
 import '../../styles/global.css';
@@ -22,7 +23,9 @@ const thoughts = raw
   .split('\n')
   .map((l) => l.trim())
   .filter((l) => l && !l.startsWith('#'));
-const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
+const doneText = '모/든/잡/생/각/이 박멸!!!'; // ending when every thought is gone (from the insert)
+const emptyText = '지/금/바/로/구/매/갈/겨!';  // ending when the bottle runs out first
+const B = art.bottle;
 ---
 <!doctype html>
 <html lang="ko">
@@ -32,7 +35,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
     <title>잡생각 박멸제 · Breakfall | 낙법</title>
     <meta name="theme-color" content="#6ac7c0" />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
-    <link rel="preload" as="image" href={url('/play/thought-exterminator/bottle.svg')} />
+    <link rel="preload" as="image" href={url('/play/thought-exterminator/headache-out.png')} />
     <style is:inline set:html={`@font-face{font-family:'TE Title';src:url('${url('/play/thought-exterminator/title-font.woff2')}') format('woff2');font-display:block}`}></style>
     <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
   </head>
@@ -54,16 +57,20 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
 
       <p class="hint" id="hint">Spray away the 잡생각 · 잡생각을 뿌려 없애세요</p>
 
-      <div class="done" id="done" hidden>
-        <img class="headache" src={url('/play/thought-exterminator/headache.png')} alt="두/통/방/지 지/침/방/지" />
-        <p class="done-text">{doneText}</p>
+      <div class="done" id="done" hidden data-img-done={url('/play/thought-exterminator/headache.png')} data-img-empty={url('/play/thought-exterminator/headache-out.png')} data-text-done={doneText} data-text-empty={emptyText}>
+        <img class="headache" id="done-img" src={url('/play/thought-exterminator/headache.png')} alt="두/통/방/지 지/침/방/지" />
+        <p class="done-text" id="done-text">{doneText}</p>
         <button class="btn" type="button" id="replay">Replay</button>
       </div>
 
       <a class="btn mini-play" href={url('/play/thought-exterminator/')} target="_top">Play</a>
 
       <svg class="mist" id="mist" aria-hidden="true"></svg>
-      <img class="bottle" id="bottle" src={url('/play/thought-exterminator/bottle.svg')} alt="잡생각 박멸제 spray bottle" draggable="false" />
+      <svg class="bottle" id="bottle" viewBox={B.viewBox} role="img" aria-label="잡생각 박멸제 spray bottle" data-top={B.liquidTop} data-bottom={B.liquidBottom}>
+        <defs><clipPath id="te-level"><rect id="te-level-rect" x="0" y={B.liquidTop} width="99999" height={B.liquidBottom - B.liquidTop + 10} /></clipPath></defs>
+        <g fill="#efe77c" set:html={B.shell} />
+        <g clip-path="url(#te-level)" set:html={B.liquid} />
+      </svg>
     </div>
 
     <script>
@@ -72,11 +79,17 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       const NOZZLE = { x: 0.096, y: 0.027 };
       const SPRAY_ANGLE = Math.atan2(-0.23, -0.97); // out of the nozzle: left and a little up
       const BOTTLE_RATIO = 251 / 588; // width / height of bottle.svg
-      const HOLD_REPEAT = 170; // ms between sprays while the button / second finger is held
+      const SPRAYS = 10; // a full bottle; each press sprays once
 
       const stage = document.getElementById('stage')!;
       const layer = document.getElementById('thoughts')!;
-      const bottle = document.getElementById('bottle') as HTMLImageElement;
+      const bottle = document.getElementById('bottle') as unknown as SVGSVGElement;
+      const level = document.getElementById('te-level-rect') as unknown as SVGRectElement;
+      const liquidH = Number(bottle.dataset.bottom) - Number(bottle.dataset.top);
+      const doneImg = document.getElementById('done-img') as HTMLImageElement;
+      const doneText = document.getElementById('done-text')!;
+      let left = SPRAYS;
+      function setLevel() { level.style.transform = `translateY(${(1 - left / SPRAYS) * (liquidH + 2)}px)`; }
       const mist = document.getElementById('mist')!;
       const banner = document.getElementById('banner')!;
       const drift = document.getElementById('drift')!;
@@ -105,6 +118,7 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         bottleH = Math.max(70, Math.min(260, (H - top) * 0.55, W * 0.6));
         bottleW = bottleH * BOTTLE_RATIO;
         bottle.style.height = bottleH + 'px';
+        bottle.style.width = bottleW + 'px';
         stage.style.setProperty('--top', top + 'px');
         stage.style.setProperty('--stage-h', H + 'px');
         stage.style.setProperty('--piece', Math.max(0.5, Math.min(2.2, unit / 330)) + '');
@@ -182,10 +196,12 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
 
       // ---------- spraying ----------
       let spraying = false;
-      let sprayTimer = 0;
       let firstHit = false;
+      let emptyTimer = 0;
 
       function sprayOnce() {
+        if (ended || left <= 0) return;
+        left--; setLevel();
         const len = Math.max(40, bottleH * 0.4);
         drawMist(len);
         bottle.classList.remove('pump'); void bottle.offsetWidth; bottle.classList.add('pump');
@@ -200,6 +216,8 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
           const ny = Math.max(t.y, Math.min(cy, t.y + t.h));
           if ((nx - cx) ** 2 + (ny - cy) ** 2 <= r * r) kill(t);
         }
+        // Out of spray with thoughts still floating: give the last hits time to evaporate, then the "buy more" ending
+        if (left === 0) emptyTimer = window.setTimeout(() => { if (!ended && thoughts.some((x) => x.alive)) finish(true); }, 1800);
       }
 
       function drawMist(len: number) {
@@ -240,9 +258,13 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         });
       }
 
-      function finish() {
+      function finish(empty = false) {
         stopSpray();
+        clearTimeout(emptyTimer);
         ended = true;
+        doneImg.src = done.dataset[empty ? 'imgEmpty' : 'imgDone']!;
+        doneText.textContent = done.dataset[empty ? 'textEmpty' : 'textDone']!;
+        stage.classList.toggle('empty', empty);
         touches.clear(); dragId = secondId = null;
         stage.classList.add('cleared');
         // only the pink ground: the sliding strip and boxes leave, the bottle goes back to its corner
@@ -257,17 +279,15 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
         if (spraying) return;
         spraying = true;
         sprayOnce();
-        sprayTimer = window.setInterval(sprayOnce, HOLD_REPEAT);
       }
       function stopSpray() {
         spraying = false;
-        clearInterval(sprayTimer);
       }
 
       // ---------- controls ----------
-      // Mouse / pen: the nozzle sits right on the pointer; press (and hold) to spray.
+      // Mouse / pen: the nozzle sits right on the pointer; click to spray.
       // Touch: drag anywhere to move the bottle (it moves with your finger, so your finger never covers the target);
-      //        tap to spray, or keep one finger dragging and tap/hold with a second finger.
+      //        tap to spray, or keep one finger dragging and tap with a second finger.
       const touches = new Map<number, { x: number; y: number; sx: number; sy: number; time: number }>();
       let dragId: number | null = null;
       let secondId: number | null = null;
@@ -327,6 +347,8 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
 
       replay.addEventListener('click', () => {
         ended = false;
+        left = SPRAYS; setLevel();
+        stage.classList.remove('empty');
         bottle.classList.remove('homing');
         spawn(); measure(); home();
         drift.classList.remove('off');
@@ -475,6 +497,9 @@ const doneText = '모/든/잡/생/각/이 박멸!!!'; // from the insert
       .headache { height: min(400px, 52vmin, calc(var(--avail-h, 60vh) * 0.62), calc(var(--avail-w, 60vw) * 0.9 * 404 / 342)); width: auto; }
       .drift { transition: opacity 0.5s ease; }
       .drift.off { opacity: 0; }
+      #te-level-rect { transition: transform 0.35s ease-out; }
+      .thoughts { transition: opacity 0.6s ease; }
+      .stage.empty .thoughts { opacity: 0; }
       .bottle.homing { transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.3, 1); }
       .stage.cleared { cursor: auto !important; }
 
