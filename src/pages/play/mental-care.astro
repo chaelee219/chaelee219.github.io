@@ -9,9 +9,10 @@
 // What to edit:
 //   - the pictures: public/play/mental-care/tiles/ + src/data/play/mental-care.json (file name and where it sits)
 //   - the words: QUESTION / YES / AGAIN just below
-//   - colours: the --orange / --green / --pink / --navy lines in the <style> at the bottom (taken from the 밈 artboard)
+//   - colours: the --lilac / --ink lines in the <style> at the bottom (--lilac is the 밈 artboard's background)
+//   On tall screens (phones held upright) the collage turns sideways, the way it sits on the printed insert.
 //   - timing of the roulette: the "settings" at the top of the <script>
-//   The lettering is Do Hyeon (도현체, the free Google Fonts version of BM Dohyeon used on the insert).
+//   The lettering is Do Hyeon (도현체, free from Google Fonts), white with a black outline like a meme caption.
 import '../../styles/global.css';
 import HomeLink from '../../components/HomeLink.astro';
 import { url } from '../../lib/data';
@@ -28,7 +29,7 @@ const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>멘탈관리 · Breakfall | 낙법</title>
-    <meta name="theme-color" content="#004420" />
+    <meta name="theme-color" content="#daa8cd" />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href={url('/play/mental-care/title-font.woff2')} />
     <style is:inline set:html={`@font-face{font-family:'MC Title';src:url('${url('/play/mental-care/title-font.woff2')}') format('woff2');font-display:block}`}></style>
@@ -41,11 +42,11 @@ const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
       <!-- 1. the question -->
       <section class="ask" id="ask">
         <h1 class="q">{QUESTION.map((l) => <span>{l}</span>)}</h1>
-        <button class="yes" type="button" id="yes">{YES}</button>
+        <button class="bubble yes" type="button" id="yes">{YES}</button>
       </section>
 
       <!-- 2. the gallery (same arrangement as the collage) -->
-      <section class="gallery" id="gallery" aria-hidden="true" style={`--ratio:${data.width / data.height}`}>
+      <section class="gallery" id="gallery" aria-hidden="true" data-ratio={data.width / data.height}>
         <div class="board" id="board">
           {data.tiles.map((t, i) => (
             <div class="tile" data-i={i} style={`left:${pct(t.x, data.width)};top:${pct(t.y, data.height)};width:${pct(t.w, data.width)};height:${pct(t.h, data.height)}`}>
@@ -58,7 +59,7 @@ const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
       <!-- 3. the pick, full screen -->
       <section class="pick" id="pick" hidden>
         <img class="pick-img" id="pick-img" alt="" />
-        <button class="again" type="button" id="again">{AGAIN}</button>
+        <button class="bubble again" type="button" id="again">{AGAIN}</button>
       </section>
     </div>
 
@@ -148,6 +149,24 @@ const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
         spinning = false;
       }
 
+      // ---------- the collage as big as fits; on tall screens it turns sideways like on the insert ----------
+      const board = document.getElementById('board')!;
+      const RATIO = Number(document.getElementById('gallery')!.dataset.ratio);
+      let turned = false;
+      function layout() {
+        const pad = Math.max(8, Math.min(innerWidth, innerHeight) * 0.02) * 2;
+        const W = innerWidth - pad, H = innerHeight - pad;
+        const flat = Math.min(W, H * RATIO);       // width of the collage if it stays upright
+        const side = Math.min(H, W * RATIO);       // its width if it turns sideways
+        turned = side > flat * 1.15;
+        const w = turned ? side : flat;
+        board.style.width = `${w}px`;
+        board.style.height = `${w / RATIO}px`;
+        board.classList.toggle('turned', turned);
+      }
+      addEventListener('resize', layout);
+      layout();
+
       // ---------- the picked picture grows from its spot to fill the screen ----------
       function show(el: HTMLElement) {
         const src = el.querySelector('img')!;
@@ -158,11 +177,13 @@ const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
         if (calm) return;
         const to = pickImg.getBoundingClientRect();
         const from = el.getBoundingClientRect();
-        const s = from.width / to.width;
+        const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+        const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+        const s = (turned ? from.height : from.width) / to.width;
         pickImg.animate(
           [
-            { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${s}, ${from.height / to.height})`, transformOrigin: '0 0' },
-            { transform: 'none', transformOrigin: '0 0' },
+            { transform: `translate(${dx}px, ${dy}px) rotate(${turned ? 90 : 0}deg) scale(${s})` },
+            { transform: 'none' },
           ],
           { duration: 480, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
         );
@@ -174,7 +195,7 @@ const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
         q.style.fontSize = '100px';
         const r = q.getBoundingClientRect();
         // height of everything per 1px of font size: two lines + gap + the 네 button
-        const tall = r.height / 100 + 0.35 + 0.62 * 1.25;
+        const tall = r.height / 100 + 0.35 + 0.5 * 1.8;
         const size = Math.min((innerWidth * 0.92) / r.width * 100, (innerHeight * 0.84) / tall);
         stage.style.setProperty('--qs', `${Math.max(16, size)}px`);
         q.style.fontSize = '';
@@ -204,82 +225,61 @@ const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
       html, body { height: 100%; overflow: hidden; }
       body { overscroll-behavior: none; }
       .stage {
-        /* colours from the 밈 artboard */
-        --orange: #f15e22;
-        --green: #004420;  /* the insert's dark green (cyan multiplied over the orange) */
-        --pink: #ec008c;
-        --navy: #283891;
-        --yolk: #f8a811;   /* the yellow-orange panel behind 감감감 */
+        --lilac: #daa8cd;  /* the 밈 artboard's background */
+        --ink: #111;
         position: fixed; inset: 0; overflow: hidden;
-        background: var(--orange); color: var(--navy);
+        background: var(--lilac); color: var(--ink);
         user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
         font-family: 'MC Title', var(--font);
       }
-      .home { position: absolute; z-index: 5; top: 14px; left: 17px; color: var(--ink); font-family: var(--font); }
+      .home { position: absolute; z-index: 5; top: 14px; left: 17px; color: #4e443a; font-family: var(--font); }
       .embed .home { display: none; }
+
+      /* white speech bubble, like the ones in the collage */
+      .bubble {
+        font-family: inherit; color: var(--ink); background: #fff;
+        border: max(2px, 0.06em) solid var(--ink); border-radius: 50%;
+        line-height: 1; padding: 0.42em 1.1em 0.36em;
+      }
+      .bubble:hover, .bubble:focus-visible { background: #fff6c8; outline: none; }
+      .bubble:active { transform: translateY(2px); }
 
       /* 1. question */
       .ask {
-        position: absolute; inset: 0; z-index: 3;
-        background: var(--green);
+        position: absolute; inset: 0; z-index: 3; background: var(--lilac);
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: calc(var(--qs, 60px) * 0.35); padding: 4vmin;
         transition: opacity 0.45s ease, transform 0.45s ease;
       }
       .q {
         margin: 0; font-weight: 400; text-align: center;
-        /* as big as the screen allows: 7 characters wide, two lines tall */
-        font-size: var(--qs, min(13.6vw, 28vh)); line-height: 1.02; letter-spacing: -0.02em;
-        color: var(--pink);
-        -webkit-text-stroke: max(1px, 0.018em) var(--navy);
+        font-size: var(--qs, min(13.6vw, 28vh)); line-height: 1.04; letter-spacing: -0.01em;
+        color: #fff;
+        -webkit-text-stroke: max(2px, 0.045em) var(--ink); paint-order: stroke fill;
       }
       .q span { display: block; white-space: nowrap; width: max-content; margin: 0 auto; }
-      .yes {
-        font-family: inherit; color: var(--navy);
-        background: var(--pink); border: max(1px, 0.012em) solid var(--navy);
-        font-size: calc(var(--qs, 60px) * 0.62); line-height: 1; padding: 0.12em 0.9em 0.08em;
-      }
-      .yes:hover, .yes:focus-visible { background: #ff3fae; outline: none; }
-      .yes:active { transform: translateY(2px); }
+      .yes { font-size: calc(var(--qs, 60px) * 0.5); }
       .stage:not([data-state='ask']) .ask { opacity: 0; transform: scale(1.06); pointer-events: none; }
 
-      /* 2. gallery: the collage, as big as fits */
-      .gallery {
-        position: absolute; inset: 0; z-index: 1;
-        display: flex; align-items: center; justify-content: center;
-        padding: max(8px, 2vmin);
-      }
-      .board {
-        position: relative;
-        width: min(100%, calc((100vh - 2 * max(8px, 2vmin)) * var(--ratio)));
-        aspect-ratio: var(--ratio);
-      }
-      .tile { position: absolute; padding: max(1px, 0.25vmin); }
+      /* 2. gallery */
+      .gallery { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; }
+      .board { position: relative; flex: none; }
+      .board.turned { transform: rotate(90deg); }
+      .tile { position: absolute; }
       .tile img { width: 100%; height: 100%; object-fit: cover; transition: filter 0.3s ease; }
-      .spinning .tile img { filter: brightness(0.32) saturate(0.5); transition: none; }
+      .spinning .tile img { filter: brightness(0.3) saturate(0.4); transition: none; }
       .tile.on { z-index: 2; }
-      .tile.on img { filter: none !important; outline: max(3px, 0.7vmin) solid var(--pink); outline-offset: 0; }
+      .tile.on img { filter: none !important; outline: max(3px, 0.6vmin) solid #fff; box-shadow: 0 0 0 max(5px, 1vmin) var(--ink); }
 
       /* 3. the pick */
       .pick {
-        position: absolute; inset: 0; z-index: 4;
-        background: var(--orange);
+        position: absolute; inset: 0; z-index: 4; background: var(--lilac);
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: max(10px, 2.4vmin); padding: max(10px, 3vmin);
       }
       .pick[hidden] { display: none; }
-      .pick-img {
-        max-width: 100%; max-height: calc(100% - max(46px, 11vmin));
-        width: auto; height: auto; min-height: 0;
-        outline: max(2px, 0.5vmin) solid var(--navy);
-      }
-      .again {
-        font-family: inherit; color: var(--navy);
-        background: var(--pink); border: 1px solid var(--navy);
-        font-size: max(24px, 5.2vmin); line-height: 1; padding: 0.16em 0.8em 0.1em;
-        animation: rise 0.4s 0.35s ease-out both;
-      }
-      .again:hover, .again:focus-visible { background: #ff3fae; outline: none; }
+      .pick-img { max-width: 100%; max-height: calc(100% - max(64px, 14vmin)); width: auto; height: auto; min-height: 0; }
+      .again { font-size: max(20px, 4.4vmin); animation: rise 0.4s 0.35s ease-out both; }
       @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     </style>
   </body>

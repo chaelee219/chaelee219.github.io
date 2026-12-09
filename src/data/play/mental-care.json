@@ -1,18 +1,191 @@
 {
-  "_about": "밈 insert collage (ToT_Inserts.svg, the ad collage beside the 밈 artboard), cut into its 11 ads. x/y/w/h = where each ad sits in the original 1712 x 1434 collage, so the gallery keeps the same arrangement. To add or swap a picture, put the file in public/play/mental-care/tiles/ and add or edit a line here.",
-  "width": 1712,
-  "height": 1434,
+  "_about": "밈 insert (ToT_Inserts.svg, the lilac artboard right of the orange one): Lucy's meme collage (2560 x 1600), cut into its 23 memes. x/y/w/h = where each sits in the collage, so the gallery keeps the same arrangement. To add or swap a picture, put the file in public/play/mental-care/tiles/ and add or edit a line here.",
+  "width": 2560,
+  "height": 1600,
   "tiles": [
-    { "file": "01.jpg", "x": 0,    "y": 0,    "w": 569,  "h": 328, "alt": "말 걸면 다 씹어드립니다" },
-    { "file": "02.jpg", "x": 569,  "y": 0,    "w": 571,  "h": 330, "alt": "연락주세요 연금술사 (노랑)" },
-    { "file": "03.jpg", "x": 1140, "y": 0,    "w": 572,  "h": 336, "alt": "연락주세요 연금술사 (분홍)" },
-    { "file": "04.jpg", "x": 0,    "y": 328,  "w": 569,  "h": 344, "alt": "눈물사무소" },
-    { "file": "05.jpg", "x": 569,  "y": 330,  "w": 167,  "h": 342, "alt": "칸요 바헤 야시이" },
-    { "file": "06.jpg", "x": 736,  "y": 330,  "w": 404,  "h": 342, "alt": "BAR 4/7 마스터" },
-    { "file": "07.jpg", "x": 1140, "y": 336,  "w": 572,  "h": 342, "alt": "요/헤/미/소" },
-    { "file": "08.jpg", "x": 0,    "y": 672,  "w": 1140, "h": 370, "alt": "이것이 바로 종교 지/겹/도/록/잔/소/리/하/라" },
-    { "file": "09.jpg", "x": 1140, "y": 678,  "w": 572,  "h": 337, "alt": "타츠마요 드디어 결혼" },
-    { "file": "10.jpg", "x": 0,    "y": 1042, "w": 1128, "h": 392, "alt": "메리안 스노우 개/조/심" },
-    { "file": "11.jpg", "x": 1140, "y": 1015, "w": 572,  "h": 419, "alt": "올리빈 그로슐라 감사합니다" }
+    {
+      "file": "01.jpg",
+      "x": 0,
+      "y": 0,
+      "w": 464,
+      "h": 380,
+      "alt": "급훈: 지금 공부하면 남편 얼굴이 바뀐다"
+    },
+    {
+      "file": "02.jpg",
+      "x": 0,
+      "y": 380,
+      "w": 500,
+      "h": 300,
+      "alt": "항상 지나고 보면…"
+    },
+    {
+      "file": "03.jpg",
+      "x": 0,
+      "y": 680,
+      "w": 444,
+      "h": 264,
+      "alt": "시련이 한꺼번에 몰려오는 이유"
+    },
+    {
+      "file": "04.jpg",
+      "x": 0,
+      "y": 944,
+      "w": 500,
+      "h": 336,
+      "alt": "최선을 다했어?"
+    },
+    {
+      "file": "05.jpg",
+      "x": 0,
+      "y": 1280,
+      "w": 500,
+      "h": 320,
+      "alt": "그럼 어떻게든 되겠지"
+    },
+    {
+      "file": "06.jpg",
+      "x": 464,
+      "y": 0,
+      "w": 468,
+      "h": 464,
+      "alt": "하면된다 Yes I Can"
+    },
+    {
+      "file": "07.jpg",
+      "x": 494,
+      "y": 464,
+      "w": 386,
+      "h": 192,
+      "alt": "사람들에게 계획을 떠벌리지 마세요"
+    },
+    {
+      "file": "08.jpg",
+      "x": 444,
+      "y": 656,
+      "w": 436,
+      "h": 288,
+      "alt": "자기 연민 하지마"
+    },
+    {
+      "file": "09.jpg",
+      "x": 500,
+      "y": 944,
+      "w": 380,
+      "h": 220,
+      "alt": "미래의 내가 현재의 나를 응원하고 있다"
+    },
+    {
+      "file": "10.jpg",
+      "x": 494,
+      "y": 1164,
+      "w": 386,
+      "h": 436,
+      "alt": "아이스커피 한 통"
+    },
+    {
+      "file": "11.jpg",
+      "x": 932,
+      "y": 0,
+      "w": 448,
+      "h": 410,
+      "alt": "누구나 재능은 있다"
+    },
+    {
+      "file": "12.jpg",
+      "x": 880,
+      "y": 410,
+      "w": 610,
+      "h": 480,
+      "alt": "급훈: 정신차려 이 각박한 세상 속에서"
+    },
+    {
+      "file": "13.jpg",
+      "x": 880,
+      "y": 890,
+      "w": 610,
+      "h": 360,
+      "alt": "한 번쯤은 죽을힘을 다해 노력해 봐"
+    },
+    {
+      "file": "14.jpg",
+      "x": 880,
+      "y": 1250,
+      "w": 610,
+      "h": 350,
+      "alt": "상대보다 실력이 부족하면 광기로 버텨야만"
+    },
+    {
+      "file": "15.jpg",
+      "x": 1380,
+      "y": 0,
+      "w": 530,
+      "h": 410,
+      "alt": "다 울었니? 이제 할 일을 하자"
+    },
+    {
+      "file": "16.jpg",
+      "x": 1490,
+      "y": 410,
+      "w": 520,
+      "h": 140,
+      "alt": "1년 동안 열심히 해야지! 이러지 말라니까"
+    },
+    {
+      "file": "17.jpg",
+      "x": 1490,
+      "y": 550,
+      "w": 450,
+      "h": 370,
+      "alt": "마자마자 그냥 해"
+    },
+    {
+      "file": "18.jpg",
+      "x": 1490,
+      "y": 920,
+      "w": 530,
+      "h": 290,
+      "alt": "상상도 못한 결과를 원한다면"
+    },
+    {
+      "file": "19.jpg",
+      "x": 1490,
+      "y": 1210,
+      "w": 670,
+      "h": 390,
+      "alt": "Don't be cruel 어떻게 되겠지"
+    },
+    {
+      "file": "20.jpg",
+      "x": 1910,
+      "y": 0,
+      "w": 650,
+      "h": 510,
+      "alt": "급훈: 나는 사실 공주이고, 입시는 취미다"
+    },
+    {
+      "file": "21.jpg",
+      "x": 1940,
+      "y": 510,
+      "w": 620,
+      "h": 410,
+      "alt": "빌런들이 괜히 나를 견제하는 게 아니야"
+    },
+    {
+      "file": "22.jpg",
+      "x": 2020,
+      "y": 920,
+      "w": 540,
+      "h": 292,
+      "alt": "얼렁뚱땅"
+    },
+    {
+      "file": "23.jpg",
+      "x": 2160,
+      "y": 1180,
+      "w": 400,
+      "h": 420,
+      "alt": "꽃을 문 강아지"
+    }
   ]
 }
