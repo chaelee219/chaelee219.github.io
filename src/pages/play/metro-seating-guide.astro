@@ -26,8 +26,8 @@ const sy = (v: number) => (v / 393) * CH;
 const ANSWERS: (number | 'pole')[][] = [[1], [3], [6], [3], [6], [5], ['pole'], [1, 2, 3, 4, 5, 6]];
 
 // Prompt shown in the orange box until the car is solved
-// (one string per line of the box)
-const PROMPT = (i: number) => (i === 7 ? ['Tap every seat.'] : ['Where would you sit?', 'Tap the seat.']);
+// (one string per line of the box). Same in every car, so car 8 doesn't give the answer away.
+const PROMPT = (_i: number) => ['Where would you sit?', 'Tap the seat.'];
 
 const cars = art.cars.map((c, i) => {
   const [ox, oy] = c.origin;
@@ -39,6 +39,9 @@ const cars = art.cars.map((c, i) => {
   const [bx, by, bw, bh] = c.boxRect;
   return { ...c, targets, box: { x: bx, y: by, w: bw, h: bh }, prompt: PROMPT(i) };
 });
+// End screen: every kind of figure from the insert, in orange, moving past in rows
+const stampSvgs = art.stamps.map((s) => ({ viewBox: s.box.join(' '), ratio: s.box[2] / s.box[3], html: art.cars[s.car - 1].peopleHtml }));
+const rows = [stampSvgs, [...stampSvgs.slice(3), ...stampSvgs.slice(0, 3)], [...stampSvgs.slice(5), ...stampSvgs.slice(0, 5)]];
 const seatCenters = SEATS.map(([a, b]) => sx((a + b) / 2));
 const [pdx, pdy] = art.promptOffset;      // one-line box (like car 8)
 const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
@@ -66,6 +69,17 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
       <main class="stage" id="stage">
         <svg class="frame" id="frame" aria-hidden="true"></svg>
         <div class="inner" id="inner">
+          <div class="endbg" aria-hidden="true">
+            {rows.map((row, r) => (
+              <div class={`endrow r${r}`}>
+                <div class="endrow-track">
+                  {[...row, ...row].map((st) => (
+                    <svg class="ins stamp" viewBox={st.viewBox} style={`aspect-ratio:${st.ratio}`}><g set:html={st.html}></g></svg>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
           <img class="top-sign" src={`${base}sign.png`} alt="Metro Seating Guide" width="1495" height="305" />
           <div class="track" id="track">
             {cars.map((c, i) => (
@@ -96,7 +110,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
               <img class="sign" src={`${base}sign.png`} alt="Metro Seating Guide" width="1495" height="305" loading="lazy" />
               <svg class="end-box ins" viewBox="0 0 184.32 24.52" aria-label="End of the line.">
                 <rect class="cls-73" width="184.32" height="24.52"></rect>
-                <text class="cls-96" x={pdx} y={pdy}>End of the line.</text>
+                <text class="cls-96" x="92.16" y={pdy} text-anchor="middle">End of the line.</text>
               </svg>
               <button class="btn replay" type="button" id="replay">Ride again</button>
             </div>
@@ -422,11 +436,12 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
   /* Wrong seat */
   .car.shake .art { animation: jolt 0.35s ease; }
   @keyframes jolt { 20% { transform: translateX(-1.2%); } 45% { transform: translateX(1%); } 70% { transform: translateX(-0.5%); } 100% { transform: none; } }
-  .person .arm { transform-box: view-box; }
-  .person.flap[data-side="l"] .arm-l { animation: flap-l 0.3s ease-in-out 4 alternate; }
-  .person.flap[data-side="r"] .arm-r { animation: flap-r 0.3s ease-in-out 4 alternate; }
-  @keyframes flap-l { from { transform: rotate(0deg); } to { transform: rotate(-115deg); } }
-  @keyframes flap-r { from { transform: rotate(0deg); } to { transform: rotate(115deg); } }
+  .pose.pl, .pose.pr { visibility: hidden; }
+  /* Lucy's raised-arm poses (Figure Icon Fixed), swapped in and out */
+  .person.flap[data-side="l"] .pose.base, .person.flap[data-side="r"] .pose.base { animation: pose-off 0.6s steps(1) 2; }
+  .person.flap[data-side="l"] .pose.pl, .person.flap[data-side="r"] .pose.pr { animation: pose-on 0.6s steps(1) 2; }
+  @keyframes pose-on { 0% { visibility: visible; } 50% { visibility: hidden; } }
+  @keyframes pose-off { 0% { visibility: hidden; } 50% { visibility: visible; } }
   .person.slumped, .person.seated { transform-box: fill-box; transform-origin: 50% 100%; }
   .person.lean[data-side="l"] { animation: lean-l 1.2s ease; }
   .person.lean[data-side="r"] { animation: lean-r 1.2s ease; }
@@ -450,12 +465,24 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
   .z2 { animation-delay: 0.4s; } .z3 { animation-delay: 0.8s; }
   @keyframes zz { 50% { transform: translateY(-2px); opacity: 0.6; } }
   /* Car 8: the dancers dance (two moves, looped) */
-  .dancer { transform-box: fill-box; transform-origin: 50% 100%; animation: dance 0.92s steps(1) infinite; }
-  .dancer.d2 { animation-name: dance2; }
-  @keyframes dance { 0% { transform: rotate(-6deg); } 50% { transform: rotate(5deg) translateY(-2px); } }
-  @keyframes dance2 { 0% { transform: rotate(6deg) translateY(-2px); } 50% { transform: rotate(-5deg); } }
-  .car[data-car="7"] .person.small { animation: bob 0.92s steps(1) infinite; transform-box: fill-box; }
-  @keyframes bob { 50% { transform: translateY(-3px); } }
+  /* Car 8: Lucy's two dance moves, looped */
+  .dance-a { animation: pose-off 0.92s steps(1) infinite; animation-delay: -0.46s; }
+  .dance-b { visibility: hidden; animation: pose-on 0.92s steps(1) infinite; animation-delay: -0.46s; }
+
+  /* End screen background: all the figures, in orange, riding past */
+  .endbg { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-around; padding: 3% 0; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  .stage.at-end .endbg { opacity: 1; }
+  .stage.at-end .car:not(.current) { opacity: 0; }
+  .endrow { overflow: hidden; height: 22%; }
+  .endrow-track { display: flex; gap: 4vh; height: 100%; width: max-content; animation: ride 40s linear infinite; }
+  .endrow.r1 .endrow-track { animation-direction: reverse; animation-duration: 48s; }
+  .endrow.r2 .endrow-track { animation-duration: 56s; }
+  .stamp { height: 100%; width: auto; flex: none; overflow: hidden; }
+  .stamp * { fill: #f58620 !important; }
+  .stamp .cls-24 { fill: none !important; stroke: #f58620; }
+  .stamp .person.seated .pose.base { animation: pose-off 3s steps(1) infinite; }
+  .stamp .person.seated .pose.pl { animation: pose-on 3s steps(1) infinite; }
+  @keyframes ride { to { transform: translateX(-50%); } }
 
   /* Last car: the end of the line */
   .car.end { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--car-h) * 0.07); }
@@ -489,7 +516,8 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
 
   @media (prefers-reduced-motion: reduce) {
     .track, .door, .answer, .prompt, .car, .mark { transition: none !important; }
-    .car.shake .art, .dancer, .z, .person, .bag-in { animation: none !important; }
+    .car.shake .art, .z, .person, .bag-in, .endrow-track, .pose, .dance-a { animation: none !important; }
+    .dance-b { animation: none !important; visibility: hidden; }
   }
 
   @media (max-width: 767px) {
