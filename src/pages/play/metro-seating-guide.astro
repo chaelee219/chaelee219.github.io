@@ -57,6 +57,8 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
     <meta name="theme-color" content="#f0db3f" />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <script is:inline>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
+    <!-- sound helper: phones play sound reliably (silent switch, re-waking). See public/play/sound.js -->
+    <script is:inline src="/play/sound.js"></script>
     <style set:html={art.style}></style>
   </head>
   <body>

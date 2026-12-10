@@ -39,6 +39,8 @@ const STYLE_JSON = "\n/* VOICE deadpan appliance manual, Lucy's 유통기한 ins
     <link rel="preload" as="font" type="font/woff2" crossorigin href={url('/play/fridge/jua.woff2')} />
     <style is:inline set:html={`@font-face{font-family:'Fridge Jua';src:url('${url('/play/fridge/jua.woff2')}') format('woff2');font-display:block}`}></style>
     <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
+    <!-- sound helper: phones play sound reliably (silent switch, re-waking). See public/play/sound.js -->
+    <script is:inline src="/play/sound.js"></script>
     <style is:inline set:html={STYLE_JSON}></style>
   </head>
   <body>

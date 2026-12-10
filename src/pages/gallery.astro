@@ -158,6 +158,8 @@ const first = items[0];
         if (i === current) return;
         current = i;
         const it = items[i];
+        // stop the last animation's sound for sure before the next one loads
+        try { frame.contentWindow && frame.contentWindow.__bfSound && frame.contentWindow.__bfSound.stop(); } catch (e) {}
         frame.classList.remove('on');
         loading.textContent = 'pg.' + it.pg;
         // a fresh page each time, so the last animation's sound stops

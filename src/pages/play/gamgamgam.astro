@@ -43,6 +43,8 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
     {fonts.map(([, file]) => <link rel="preload" as="font" type="font/woff2" crossorigin href={url(`/play/gamgamgam/${file}.woff2`)} />)}
     <style is:inline set:html={faces}></style>
     <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
+    <!-- sound helper: phones play sound reliably (silent switch, re-waking). See public/play/sound.js -->
+    <script is:inline src="/play/sound.js"></script>
   </head>
   <body>
     <div class="stage" id="stage" data-sound={url('/play/gamgamgam/loop.mp3')}>

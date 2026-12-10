@@ -38,6 +38,8 @@ const B = art.bottle;
     <link rel="preload" as="image" href={url('/play/thought-exterminator/headache-out.png')} />
     <style is:inline set:html={`@font-face{font-family:'TE Title';src:url('${url('/play/thought-exterminator/title-font.woff2')}') format('woff2');font-display:block}`}></style>
     <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
+    <!-- sound helper: phones play sound reliably (silent switch, re-waking). See public/play/sound.js -->
+    <script is:inline src="/play/sound.js"></script>
   </head>
   <body>
     <div class="stage" id="stage" data-thoughts={JSON.stringify(thoughts)} data-snd-spray={url('/play/thought-exterminator/spray-v2.mp3')} data-snd-gameover={url('/play/thought-exterminator/gameover.mp3')} data-snd-success={url('/play/thought-exterminator/success-v2.mp3')}>
