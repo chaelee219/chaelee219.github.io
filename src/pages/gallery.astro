@@ -102,10 +102,14 @@ const first = items[0];
         <p class="loading" id="loading">pg.{first.pg}</p>
       </div>
       <button class="side next" type="button" id="next" aria-label="Next animation"><BigArrow dir="right" /></button>
-      <p class="caption" id="caption">
-        <span><span class="no" data-no>{first.n}</span> <span class="upper" data-title>{first.title}</span> <span data-ko>{first.titleKo}</span></span>
-        <span data-pg>pg.{first.pg}</span>
-      </p>
+      <!-- Bottom margin: the caption on the left, the five breakfall steps looping on the right (lined up with the animation's edge) -->
+      <div class="foot">
+        <p class="caption" id="caption">
+          <span class="cap-title"><span class="no" data-no>{first.n}</span> <span class="upper cap-en" data-title>{first.title}</span><span class="cap-ko-m" data-ko2>{first.titleKo}</span></span>
+          <span class="cap-sub"><span class="cap-ko" data-ko>{first.titleKo}</span> <span data-pg>pg.{first.pg}</span></span>
+        </p>
+        <div class="foot-photos" aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <StepPhoto n={n} />)}</div>
+      </div>
     </main>
 
     <script is:inline define:vars={{ items, BUILD, base: url('/play/') }}>
@@ -163,6 +167,7 @@ const first = items[0];
         document.querySelector('[data-no]').textContent = it.n;
         document.querySelector('[data-title]').textContent = it.title;
         document.querySelector('[data-ko]').textContent = it.titleKo;
+        document.querySelector('[data-ko2]').textContent = it.titleKo;
         document.querySelector('[data-pg]').textContent = 'pg.' + it.pg;
         document.querySelector('[data-count]').textContent = it.n;
         document.querySelectorAll('[data-go]').forEach((a) => a.classList.toggle('on', a.dataset.go === it.slug));
@@ -224,7 +229,7 @@ const first = items[0];
 
       /* the animation: fills the screen under the bar, with a margin; arrows sit in the side margins */
       .gallery {
-        --side: 64px; --gap: 16px; --cap: 30px;
+        --side: 64px; --gap: 16px; --ph: 62px; --cap: calc(var(--ph) + var(--gap) * 2);
         position: fixed; left: 0; right: 0; bottom: 0; top: var(--bar-h);
         display: grid;
         grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
@@ -246,12 +251,18 @@ const first = items[0];
       .side svg { width: 24px; height: 26px; }
       .prev { grid-column: 1; }
       .next { grid-column: 3; }
-      .caption {
-        grid-column: 2; grid-row: 2; margin: 0;
-        display: flex; justify-content: space-between; align-items: center; gap: 12px;
-        white-space: nowrap; overflow: hidden;
+      .foot {
+        grid-column: 2; grid-row: 2; min-width: 0;
+        display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+        padding-top: var(--gap);
       }
+      .caption { margin: 0; min-width: 0; display: flex; flex-direction: column; }
+      .caption > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .caption .no { background: var(--yellow); }
+      .cap-sub { padding-left: 19px; }
+      .foot-photos { flex: none; display: flex; gap: 10px; opacity: 0.75; }
+      .foot-photos .photo { width: var(--ph); height: var(--ph); }
+      .cap-ko-m { display: none; }
 
       .menu { display: none; }
 
@@ -264,7 +275,12 @@ const first = items[0];
         .count { line-height: 14px; }
         .bar-line { margin: 7px 0 6px; }
 
-        .gallery { --side: 30px; --gap: 12px; --cap: 34px; }
+        .gallery { --side: 30px; --gap: 12px; --ph: 30px; }
+        .foot-photos { gap: 5px; }
+        .foot { gap: 10px; }
+        /* phones: Korean title + page spread (the English title is in the menu) */
+        .cap-en, .cap-ko { display: none; }
+        .cap-ko-m { display: inline; }
         .side { width: 30px; height: 56px; }
         .side svg { width: 17px; height: 19px; }
 
