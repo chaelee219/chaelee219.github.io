@@ -1,0 +1,186 @@
+---
+// 유통기한 냉장고 (Expiry-date fridge), the 46–47 insert.
+// Permanent address (for the NFC tag): /play/fridge/
+// The entry page shows the same page inside its 16:9 frame (with ?embed, which hides the HOME button).
+//
+// How it goes: tap the closed door → it opens, the light and hum come on → tap a container to read its label
+// → 버리기 (throw out) or 다시 넣기 (put back). Clear the 5 expired feelings before the door alarm
+// (beeps from 45 s, shuts itself at 70 s) → ending card with 다시 열기 (open again).
+//
+// What each feeling does (all in BEH in the <script>):
+//   미련 comes back twice, then stays at the back · 설렘 fizzes, goes flat the 2nd time you look
+//   새해 다짐 expires while you hold it · 의욕 counts down to 23:59 · 첫사랑 won't move (폐기 불가)
+//   상처 is frozen: 5 taps to crack the ice · 질투 grows mold that spreads to 화 · 화 rattles, too hot to bin
+//   여유 is the empty slot (품절)
+//
+// What to edit:
+//   - the art: src/data/play/fridge.svg, cut from Lucy's fridge artboard in ToT_Inserts 3/4.svg
+//     (tools in /mnt/project-files/prototypes/fridge-preview/tools). Each container is <g id="it-NAME">,
+//     each label <g id="lb-NAME">. The closed door (<g id="door">) is a stand-in until Lucy draws one.
+//   - words: NAME / the BEH lines in the <script>, the ending lines in finish(), the HTML below
+//   - timing: OPEN_ALARM / OPEN_LIMIT in the <script>
+//   The font is Jua (free, Google Fonts), cut down to only the letters used here
+//   (public/play/fridge/jua.woff2). New words with new letters fall back to the phone's own font
+//   until the file is remade. Sounds are made in the browser, no files.
+import '../../styles/global.css';
+import HomeLink from '../../components/HomeLink.astro';
+import { url } from '../../lib/data';
+import fridgeSvg from '../../data/play/fridge.svg?raw';
+const STYLE_JSON = "\n/* VOICE deadpan appliance manual, Lucy's 유통기한 insert\n   IDEA a fridge inspection: open, read labels, discard\n   PICTURE her fridge artboard, cut into one layer per container\n   COLOUR her pink gradient ground, fridge red #f0484a, label yellow #fcf067, shelf blue\n   TYPE Jua for the few words of UI\n   LAYOUT fridge fills the screen height; counter top-left, messages top-centre, card over the fridge */\n:root{color-scheme:light;--fr-red:#f0484a;--fr-yel:#fcf067;--fr-ink:#283891;--fr-blue:#6dcff6}\n*{box-sizing:border-box;min-width:0}\nhtml,body{height:100%;margin:0;overflow:hidden}\nbody{background:linear-gradient(#fff 0%,#fbe0ec 45%,#f49ac1 100%);font-family:'Fridge Jua',system-ui,sans-serif;color:var(--fr-ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}\n.stage{position:relative;height:100%;display:flex;align-items:center;justify-content:center;padding:52px 12px 16px}\n#fridge{height:100%;max-height:100%;width:auto;max-width:100%;aspect-ratio:405/681;display:block;overflow:visible}\n.hud{position:absolute;top:12px;left:14px;font-size:17px;display:flex;gap:6px;align-items:center;opacity:0;transition:opacity .4s}\n.hud.on{opacity:1}\n.hud b{background:var(--fr-yel);border-radius:999px;padding:2px 10px;font-weight:400}\n#toast{position:absolute;top:10px;left:50%;transform:translate(-50%,-8px);max-width:min(78vw,420px);background:#fff;border:2.5px solid var(--fr-red);border-radius:999px;padding:5px 16px;font-size:16px;text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}\n#toast.on{opacity:1;transform:translate(-50%,0)}\n#toast.alarm{background:var(--fr-red);color:#fff}\n@media(max-width:520px){#toast{top:44px;white-space:normal}.stage{padding-top:84px}}\n/* fridge art */\n.cls-1,.cls-8,.cls-10,.cls-28,.cls-37,.cls-38,.cls-44{fill: none;}\n.cls-65,.cls-8,.cls-10,.cls-28,.cls-84,.cls-37,.cls-38,.cls-44,.cls-92{stroke-miterlimit: 10;}\n.cls-100{filter: url(\"#drop-shadow-3\");}\n.cls-101{filter: url(\"#drop-shadow-4\");}\n.cls-44{stroke: rgb(236, 0, 140);}\n.cls-134{fill: rgb(236, 0, 140);}\n.cls-65{fill: rgb(46, 179, 74);}\n.cls-65,.cls-92{stroke-width: 0.71px;}\n.cls-65,.cls-92{stroke: rgb(48, 125, 61);}\n.cls-8{stroke-width: 1.09px;}\n.cls-8,.cls-10,.cls-28,.cls-37,.cls-38,.cls-44{stroke-linecap: round;}\n.cls-8,.cls-28,.cls-38{stroke: rgb(255, 255, 255);}\n.cls-10{stroke: rgb(240, 72, 74); stroke-width: 2px;}\n.cls-159{fill: rgb(252, 240, 103);}\n.cls-164{fill: rgb(242, 135, 183);}\n.cls-165{fill: rgb(254, 195, 64);}\n.cls-166,.cls-84,.cls-167{fill: rgb(255, 255, 255);}\n.cls-38{stroke-width: 0.5px;}\n.cls-170{fill: rgb(255, 242, 0);}\n.cls-172{fill: rgb(182, 167, 50);}\n.cls-173{fill: rgb(0, 141, 183);}\n.cls-174{clip-path: url(\"#clippath-17\");}\n.cls-175{clip-path: url(\"#clippath-19\");}\n.cls-176{clip-path: url(\"#clippath-11\");}\n.cls-177{clip-path: url(\"#clippath-16\");}\n.cls-178{clip-path: url(\"#clippath-18\");}\n.cls-179{clip-path: url(\"#clippath-10\");}\n.cls-180{clip-path: url(\"#clippath-15\");}\n.cls-181{clip-path: url(\"#clippath-13\");}\n.cls-182{clip-path: url(\"#clippath-14\");}\n.cls-183{clip-path: url(\"#clippath-12\");}\n.cls-184{clip-path: url(\"#clippath-20\");}\n.cls-185{clip-path: url(\"#clippath-21\");}\n.cls-186{clip-path: url(\"#clippath-22\");}\n.cls-187{clip-path: url(\"#clippath-23\");}\n.cls-189{clip-path: url(\"#clippath-1\");}\n.cls-190{clip-path: url(\"#clippath-3\");}\n.cls-191{clip-path: url(\"#clippath-4\");}\n.cls-192{clip-path: url(\"#clippath-2\");}\n.cls-193{clip-path: url(\"#clippath-7\");}\n.cls-194{clip-path: url(\"#clippath-6\");}\n.cls-195{clip-path: url(\"#clippath-9\");}\n.cls-196{clip-path: url(\"#clippath-8\");}\n.cls-197{clip-path: url(\"#clippath-5\");}\n.cls-198{fill: rgb(245, 127, 32);}\n.cls-200{fill: rgb(91, 89, 153);}\n.cls-201{fill: rgb(171, 225, 250);}\n.cls-28{stroke-width: 3.16px;}\n.cls-203{fill: rgb(240, 72, 74);}\n.cls-205{fill: rgb(155, 149, 201);}\n.cls-92{fill: rgb(240, 220, 63);}\n.cls-297{opacity: 0.7;}\n.cls-84{stroke: rgb(109, 207, 246);}\n.cls-37{stroke: rgb(253, 233, 241);}\n.cls-37,.cls-44{stroke-width: 3px;}\n.cls-299{fill: rgb(244, 154, 193);}\n.cls-167{font-family: DSAddungsangVariableYeah, \"DSA ddungsang Variable Yeah\"; font-size: 9.79px; font-variation-settings: \"wght\" 400;}\n.cls-300{fill: rgb(68, 85, 165);}\n.cls-301{fill: url(\"#linear-gradient-105\");}\n.cls-302{fill: url(\"#linear-gradient-106\");}\n.cls-303{fill: url(\"#linear-gradient-104\");}\n.cls-304{fill: url(\"#linear-gradient-103\");}\n.cls-308{fill: rgb(114, 207, 233);}\n.cls-310{fill: rgb(255, 250, 194);}\n.cls-311{fill: rgb(255, 243, 62);}\n.cls-312{clip-path: url(\"#clippath\");}\n\n.it,.lid,.ice,.door,.stamp{transform-box:fill-box;transform-origin:50% 100%}\n.it{cursor:pointer;transition:opacity .2s}\n.it.lifted{opacity:0}\n.it.gone{opacity:0;pointer-events:none}\n.it.back{transform:translateY(-4px) scale(.8);filter:saturate(.45) brightness(.97);opacity:.72}\n.it.wig{animation:wig .35s}\n@keyframes wig{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}\n.hit{fill:transparent;cursor:pointer}\n.bub{fill:#fff;opacity:0;animation:bub 2.6s linear infinite}\n@keyframes bub{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-80px);opacity:0}}\n.flat .bubbles{display:none}\n.flat>g:first-child,.flat>image{filter:saturate(.3) brightness(1.05)}\n.lid{transform-origin:50% 100%;animation:rattle 2.2s infinite}\n@keyframes rattle{0%,70%,100%{transform:none}74%{transform:translateY(-3px) rotate(-3deg)}78%{transform:translateY(-1px) rotate(2deg)}82%{transform:translateY(-3px) rotate(-2deg)}86%{transform:none}}\n.wisp{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:wisp 2.1s ease-out infinite}\n@keyframes wisp{0%{transform:translateY(4px);opacity:0}30%{opacity:.95}100%{transform:translateY(-26px);opacity:0}}\n.burst .wisp{stroke-width:4;animation-duration:.7s}\n.thawed .ice{opacity:0;transform:translateY(30px) scale(.9);transition:all .6s}\n.crack{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round}\n.spot{fill:#86b234;stroke:#5c7f1c;stroke-width:.8;opacity:.9;transform-box:fill-box;transform-origin:center;animation:grow .8s ease-out}\n@keyframes grow{from{transform:scale(0)}}\n.mold-spread.fade{opacity:0;transition:opacity 1.5s}\n.stamp rect{fill:rgba(255,255,255,.75);stroke:var(--fr-red);stroke-width:2}\n.stamp text{fill:var(--fr-red);font:18px 'Fridge Jua',sans-serif;text-anchor:middle;dominant-baseline:central}\n.stamp{animation:slam .3s ease-out}\n@keyframes slam{from{transform:scale(1.8);opacity:0}}\n.door{transform-origin:0% 50%;transition:transform .7s cubic-bezier(.5,0,.3,1),opacity .2s .55s;cursor:pointer}\n.door.open{transform:scaleX(.03);opacity:0;pointer-events:none;visibility:hidden;transition:transform .7s cubic-bezier(.5,0,.3,1),opacity .2s .55s,visibility 0s .8s}\n.door.closing{transition:transform .6s cubic-bezier(.5,0,.3,1),opacity .05s}\n.door .handle{animation:pulse 1.6s infinite}\n@keyframes pulse{50%{opacity:.55}}\n.door text{font-family:'Fridge Jua',sans-serif;text-anchor:middle;dominant-baseline:central}\n.light{fill:#fffbe0;opacity:0;pointer-events:none;mix-blend-mode:soft-light;transition:opacity .4s}\n.lit .light{opacity:.6}\n/* inspect card */\n#card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(80,20,50,.32);opacity:0;pointer-events:none;transition:opacity .2s;padding:16px}\n#card.on{opacity:1;pointer-events:auto}\n.panel{position:relative;width:min(92vw,340px);background:#fff;border:4px solid var(--fr-red);border-radius:22px;padding:16px 18px 18px;text-align:center;transform:scale(.92);transition:transform .2s}\n#card.on .panel{transform:none}\n.panel.shake{animation:shake .35s}\n@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}\n.art{height:min(32vh,210px);display:block;margin:0 auto;width:100%}\n.lbl{height:34px;display:block;margin:4px auto 0;width:70%}\n.name{font-size:30px;line-height:1.1;margin:10px 0 2px}\n.status{font-size:17px;line-height:1.35;min-height:2.7em;margin:0 0 12px;color:#5a3a6a}\n.btns{display:flex;gap:10px;justify-content:center}\nbutton{font:inherit;font-size:18px;border:0;border-radius:999px;padding:10px 20px;min-height:46px;cursor:pointer;color:var(--fr-ink);background:var(--fr-yel)}\nbutton.bin{background:var(--fr-red);color:#fff}\nbutton:focus-visible{outline:3px solid var(--fr-ink);outline-offset:2px}\n.cstamp{position:absolute;top:70px;left:50%;transform:translateX(-50%) rotate(-12deg);border:3px solid var(--fr-red);color:var(--fr-red);background:rgba(255,255,255,.8);font-size:28px;padding:2px 14px;border-radius:6px;animation:slamc .3s ease-out}\n@keyframes slamc{from{transform:translateX(-50%) rotate(-12deg) scale(1.8);opacity:0}}\n/* ending */\n#end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .4s;padding:16px}\n#end.on{opacity:1;pointer-events:auto}\n#end .panel{background:var(--fr-yel);border-color:var(--fr-red)}\n#end h2{font-weight:400;font-size:28px;line-height:1.15;margin:4px 0 8px}\n#end p{margin:0 0 14px;font-size:17px}\n#end .small{font-size:14px;opacity:.75;margin-top:-6px}\n#end button{background:var(--fr-red);color:#fff}\n@media(prefers-reduced-motion:reduce){.bub,.wisp,.lid,.door .handle{animation:none}.bub{opacity:.6}}\n\n.home{position:absolute;z-index:5;top:14px;left:17px;color:#4e443a;font-family:var(--font)}\n.embed .home{display:none}\n.hud{left:auto;right:14px}\n.embed .hud{right:auto;left:14px}\n/* beat the site's global.css (it loads after this) */\nhtml,html body{height:100%;margin:0;overflow:hidden}\nhtml body{background:linear-gradient(#fff 0%,#fbe0ec 45%,#f49ac1 100%);font-family:'Fridge Jua',system-ui,sans-serif;color:var(--fr-ink);font-size:16px;line-height:1.4}\nhtml .stage button{font:inherit;font-size:18px;border:0;border-radius:999px;padding:10px 20px;min-height:46px;cursor:pointer;color:var(--fr-ink);background:var(--fr-yel)}\nhtml .stage button.bin,html #end button{background:var(--fr-red);color:#fff}\n";
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>유통기한 · Breakfall | 낙법</title>
+    <meta name="theme-color" content="#f49ac1" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href={url('/play/fridge/jua.woff2')} />
+    <style is:inline set:html={`@font-face{font-family:'Fridge Jua';src:url('${url('/play/fridge/jua.woff2')}') format('woff2');font-display:block}`}></style>
+    <script is:inline>if (location.search.includes('embed')) document.documentElement.classList.add('embed');</script>
+    <style is:inline set:html={STYLE_JSON}></style>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <div class="home"><HomeLink /></div>
+      <div class="hud" id="hud">폐기 <b id="count">0 / 5</b></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+      <Fragment set:html={fridgeSvg} />
+<div id="card" aria-modal="true" role="dialog">
+<div class="panel" id="panel">
+<svg class="art" id="art" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg class="lbl" id="lbl" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="name" id="cname"></div>
+<p class="status" id="cstatus"></p>
+<div class="btns"><button class="bin" id="bBin">버리기</button><button id="bKeep">다시 넣기</button></div>
+</div>
+</div>
+<div id="end"><div class="panel"><h2 id="eT"></h2><p id="eS"></p><p class="small">개봉 후에는 빨리 느끼세요.</p><button id="bAgain">다시 열기</button></div></div>
+    </div>
+    <script is:inline>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const svg=$('fridge');
+// item boxes in the artboard's coordinates: [x0,y0,x1,y1], label row, label column
+const BOX={miryeon:[2385,2205,2488,2348,0,0],seollem:[2505,2205,2575,2348,0,1],dajim:[2604,2280,2674,2348,0,2],uiyok:[2400,2445,2470,2556,1,0],cheotsarang:[2487,2465,2587,2558,1,1],sangcheo:[2595,2385,2686,2550,1,2],jiltu:[2375,2695,2492,2752,2,0],hwa:[2490,2660,2595,2756,2,1],yeoyu:[2597,2680,2686,2756,2,2]};
+const ROWY=[2352,2561,2763],COLX=[2393,2495,2597];
+const NAME={miryeon:'미련',seollem:'설렘',dajim:'새해 다짐',uiyok:'의욕',cheotsarang:'첫사랑',sangcheo:'상처',jiltu:'질투',hwa:'화',yeoyu:'여유'};
+const TARGETS=['miryeon','seollem','dajim','sangcheo','jiltu'];
+const OPEN_ALARM=45,OPEN_LIMIT=70;
+let S,cur=null,timers=[];
+const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
+const every=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t};
+const it=k=>$('it-'+k);
+
+/* ---------- sound (made in the browser) ---------- */
+let ac=null,hum=null;
+function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function noise(dur){const a=A();const b=a.createBuffer(1,Math.max(1,a.sampleRate*dur|0),a.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;return s}
+function env(g,t,peak,att,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec)}
+function tone(f,dur,type='sine',peak=.2,f2,delay=0){const a=A();if(!a)return;const t=a.currentTime+delay;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,peak,.005,dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+function hiss(dur,freq,type='bandpass',peak=.2,q=1,delay=0){const a=A();if(!a)return;const t=a.currentTime+delay;const s=noise(dur),f=a.createBiquadFilter(),g=a.createGain();f.type=type;f.frequency.value=freq;f.Q.value=q;env(g,t,peak,.01,dur);s.connect(f).connect(g).connect(a.destination);s.start(t)}
+const SND={
+ open(){hiss(.18,900,'bandpass',.25,.7);tone(90,.25,'sine',.35,50)},
+ close(){tone(110,.3,'sine',.5,45);hiss(.08,400,'lowpass',.3)},
+ beep(){tone(2100,.11,'square',.05);tone(2100,.11,'square',.05,null,.18)},
+ thud(){tone(160,.3,'sine',.5,45);hiss(.1,300,'lowpass',.25)},
+ slide(){hiss(.7,700,'lowpass',.12,.5)},
+ crack(){hiss(.05,4000,'highpass',.5);hiss(.04,2500,'highpass',.35,1,.06)},
+ shatter(){for(let i=0;i<6;i++)hiss(.06,3000+Math.random()*3000,'highpass',.35,1,i*.05)},
+ stamp(){tone(95,.18,'sine',.5,60);hiss(.05,1200,'bandpass',.3)},
+ fizz(){for(let i=0;i<14;i++)hiss(.03,6000,'highpass',.08+Math.random()*.08,1,i*.07+Math.random()*.05)},
+ no(){tone(220,.12,'triangle',.18);tone(170,.18,'triangle',.18,null,.14)},
+ steam(){hiss(.9,5000,'highpass',.18)},
+ ding(){tone(880,.5,'triangle',.18);tone(1320,.7,'triangle',.15,null,.12)},
+ pick(){tone(660,.08,'triangle',.1)}
+};
+function humOn(){const a=A();if(!a||hum)return;const g=a.createGain();g.gain.value=0.0001;const o1=a.createOscillator(),o2=a.createOscillator();o1.frequency.value=58;o2.frequency.value=117;const g2=a.createGain();g2.gain.value=.35;o1.connect(g);o2.connect(g2).connect(g);g.connect(a.destination);o1.start();o2.start();g.gain.exponentialRampToValueAtTime(.05,a.currentTime+.8);hum={g,o1,o2}}
+function humOff(){if(!hum||!ac)return;const h=hum;hum=null;h.g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+.5);setTimeout(()=>{h.o1.stop();h.o2.stop()},700)}
+
+/* ---------- helpers ---------- */
+let toastT;
+function toast(msg,alarm){const t=$('toast');t.textContent=msg;t.classList.toggle('alarm',!!alarm);t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function stampOn(k,text,where){const b=BOX[k];const cx=(b[0]+b[2])/2,cy=b[1]+(b[3]-b[1])*.45;const o=el('g',{class:'stamp'},where||it(k));const g=el('g',{transform:`rotate(-12 ${cx} ${cy})`},o);const w=text.length*18+18;el('rect',{x:cx-w/2,y:cy-15,width:w,height:30,rx:5},g);const t=el('text',{x:cx,y:cy+1},g);t.textContent=text;SND.stamp();return o}
+function wiggle(k){const e=it(k);e.classList.remove('wig');void e.getBBox();e.classList.add('wig')}
+function setCount(){$('count').textContent=S.done.size+' / '+TARGETS.length}
+function mark(k){S.done.add(k);setCount();if(S.done.size===TARGETS.length)later(()=>finish(true),1400)}
+function fall(k,cb){const e=it(k);e.classList.remove('lifted');e.style.transition='transform .7s cubic-bezier(.5,0,1,.6),opacity .7s';e.style.transform=`translate(${(Math.random()*60-30)|0}px,560px) rotate(${(Math.random()*60-30)|0}deg)`;e.style.opacity='0';later(SND.thud,450);later(()=>{cb&&cb()},750)}
+function reset(e){e.style.transition='none';e.style.transform='';e.style.opacity='';void e.getBBox()}
+
+/* ---------- card ---------- */
+function vb(b,p){return `${b[0]-p} ${b[1]-p} ${b[2]-b[0]+2*p} ${b[3]-b[1]+2*p}`}
+function openCard(k,status){cur=k;const b=BOX[k];const art=$('art'),lbl=$('lbl');art.innerHTML='';lbl.innerHTML='';
+ art.setAttribute('viewBox',vb(b,8));const c=it(k).cloneNode(true);c.removeAttribute('id');c.removeAttribute('style');c.setAttribute('class','');c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));art.appendChild(c);
+ const L=$('lb-'+k).cloneNode(true);L.removeAttribute('id');lbl.setAttribute('viewBox',`${COLX[b[5]]-1} ${ROWY[b[4]]-1} 90 21`);lbl.appendChild(L);
+ if(it(k).classList.contains('flat'))c.classList.add('flat');if(it(k).classList.contains('thawed'))c.classList.add('thawed');
+ $('panel').querySelectorAll('.cstamp').forEach(n=>n.remove());
+ $('cname').textContent=NAME[k];$('cstatus').textContent=status;$('card').classList.add('on');it(k).classList.add('lifted');SND.pick();$('bKeep').focus({preventScroll:true})}
+function closeCard(){if(!cur)return;it(cur).classList.remove('lifted');$('card').classList.remove('on');const k=cur;cur=null;if(k==='seollem'&&!S.seollemFlat){S.seollemSeen=true}return k}
+function cardStamp(text){const d=document.createElement('div');d.className='cstamp';d.textContent=text;$('panel').appendChild(d);SND.stamp()}
+function refuse(msg){$('cstatus').textContent=msg;const p=$('panel');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');SND.no()}
+function countdown(){const n=new Date(),m=new Date(n);m.setHours(23,59,0,0);let s=Math.max(0,(m-n)/1000|0);const h=s/3600|0,mi=(s%3600)/60|0,se=s%60;return [h,mi,se].map(v=>String(v).padStart(2,'0')).join(':')}
+
+/* ---------- what each feeling does ---------- */
+const BEH={
+ miryeon:{tap(){openCard('miryeon',['2019.08.02 경과. 폐기 대상입니다.','또 돌아왔습니다. 폐기 대상입니다.','한 번 더 버려 보세요.'][S.miryeon])},
+  bin(){const k=closeCard();it(k).classList.add('lifted');fall(k,()=>{S.miryeon++;const e=it(k);e.style.transition='none';e.style.transform='translateX(-420px)';e.style.opacity='1';void e.getBBox();e.classList.remove('lifted');later(()=>{e.style.transition='transform .9s cubic-bezier(.2,.7,.3,1)';e.style.transform='';SND.slide()},60);
+   later(()=>{reset(e);if(S.miryeon>=3){e.classList.add('back');toast('미련은 안쪽에 계속 보관됩니다.');mark('miryeon')}else toast('미련이 돌아왔습니다.')},1000)})}},
+ seollem:{tap(){if(S.seollemSeen&&!S.seollemFlat){S.seollemFlat=true;it('seollem').classList.add('flat');stampOn('seollem','김 빠짐');}
+   openCard('seollem',S.seollemFlat?'김이 빠졌습니다. 폐기 대상입니다.':'탄산 활발. 개봉 후 3일.');if(!S.seollemFlat)SND.fizz()},
+  bin(){if(!S.seollemFlat)return refuse('아직 신선합니다.');const k=closeCard();it(k).classList.add('lifted');fall(k,()=>mark(k))}},
+ dajim:{tap(){openCard('dajim','신선합니다. 1월 한정.');later(()=>{if(cur!=='dajim'||S.dajimOff)return;S.dajimOff=true;cardStamp('경과');stampOn('dajim','경과');$('cstatus').textContent='방금 경과했습니다. 폐기 대상입니다.'},1500)},
+  bin(){if(!S.dajimOff)return refuse('아직 신선합니다.');const k=closeCard();it(k).classList.add('lifted');fall(k,()=>mark(k))}},
+ uiyok:{tap(){openCard('uiyok','오늘 23:59까지. 남은 시간 '+countdown());S.cd=every(()=>{if(cur==='uiyok')$('cstatus').textContent='오늘 23:59까지. 남은 시간 '+countdown()},1000)},
+  bin(){refuse('아직 유효합니다. 오늘 안에 쓰세요.')}},
+ cheotsarang:{tap(){wiggle('cheotsarang');if(!S.firstStamp){S.firstStamp=true;stampOn('cheotsarang','폐기 불가')}toast('영구 보존 품목입니다.')}},
+ sangcheo:{tap(){if(S.thawed)return openCard('sangcheo','해동 완료. 오래 두지 마세요. 폐기 대상입니다.');
+   S.ice++;wiggle('sangcheo');const cr=it('sangcheo').querySelector('.cracks');const x=2610+Math.random()*60,y=2400+Math.random()*130;let d=`M${x},${y}`;for(let i=0;i<4;i++)d+=` l${(Math.random()*24-12)|0},${(Math.random()*24-12)|0}`;el('path',{class:'crack',d},cr);
+   if(S.ice>=5){S.thawed=true;SND.shatter();it('sangcheo').classList.add('thawed');toast('해동 완료.')}else{SND.crack();toast('냉동 보관 중. 해동 '+S.ice+' / 5')}},
+  bin(){const k=closeCard();it(k).classList.add('lifted');fall(k,()=>mark(k))}},
+ jiltu:{tap(){openCard('jiltu','1895년 경과. 곰팡이 번식 중. 폐기 대상입니다.')},
+  bin(){const k=closeCard();it(k).classList.add('lifted');svg.querySelector('.mold-spread').classList.add('fade');fall(k,()=>mark(k))}},
+ hwa:{tap(){openCard('hwa','끓는 중. 영구 보존.')},
+  bin(){refuse('뜨거워서 잡을 수 없습니다.');SND.steam();const h=it('hwa');h.classList.add('burst');later(()=>h.classList.remove('burst'),1400)}},
+ yeoyu:{tap(){SND.no();toast('여유: 품절. 재입고 미정.')}}
+};
+
+/* ---------- mold from 질투 ---------- */
+const SPOTS=[[2402,2724,5,1],[2441,2713,4,1],[2466,2734,3.5,1],[2425,2740,3,1],[2500,2726,4,0],[2512,2700,3,0],[2540,2738,4.5,0],[2486,2748,3.5,0],[2572,2712,3.5,0],[2555,2690,3,0]];
+function moldTick(){if(S.done.has('jiltu')||S.over)return;const s=SPOTS[S.mold++];if(!s)return;const own=it('jiltu').querySelector('.mold-own'),spread=svg.querySelector('.mold-spread');el('circle',{class:'spot',cx:s[0],cy:s[1],r:s[2]},s[3]?own:spread)}
+
+/* ---------- flow ---------- */
+function setup(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];
+ S={open:false,over:false,done:new Set(),miryeon:0,seollemSeen:false,seollemFlat:false,dajimOff:false,firstStamp:false,ice:0,thawed:false,mold:0,cd:null};
+ for(const k in BEH){if(k==='yeoyu')continue;const e=it(k);e.className.baseVal='it';reset(e);e.querySelectorAll('.stamp').forEach(n=>n.remove())}
+ it('sangcheo').querySelector('.cracks').innerHTML='';svg.querySelectorAll('.spot').forEach(n=>n.remove());const sp=svg.querySelector('.mold-spread');sp.classList.remove('fade');
+ svg.classList.remove('lit');setCount();$('hud').classList.remove('on')}
+function openDoor(){if(S.open||S.over)return;A();S.open=true;SND.open();humOn();$('door').classList.remove('closing');$('door').classList.add('open');svg.classList.add('lit');$('hud').classList.add('on');
+ S.t0=Date.now();every(moldTick,3500);
+ every(()=>{if(S.over)return;const s=(Date.now()-S.t0)/1000;if(s>=OPEN_LIMIT)return finish(false);if(s>=OPEN_ALARM){SND.beep();if(((s|0)%3)===0)toast('삐- 문이 열려 있습니다.',true)}},1000)}
+function finish(won){if(S.over)return;S.over=true;if(cur){closeCard()}timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];
+ const d=$('door');d.classList.add('closing');d.classList.remove('open');svg.classList.remove('lit');later(()=>{SND.close();humOff()},500);
+ const left=TARGETS.length-S.done.size;
+ $('eT').textContent=won?'냉장고 정리 완료.':'문을 닫아 주세요.';
+ $('eS').textContent=won?'미련 1개는 계속 보관됩니다.':'남은 감정 '+left+'개는 그대로 보관됩니다.';
+ later(()=>{$('end').classList.add('on');if(won)SND.ding();$('bAgain').focus({preventScroll:true})},1100)}
+function again(){$('end').classList.remove('on');setup();setTimeout(openDoor,250)}
+
+/* ---------- hit areas ---------- */
+const hits=$('hits');
+for(const k in BOX){const b=BOX[k];const lb=ROWY[b[4]]+22;const r=el('rect',{class:'hit',x:b[0],y:b[1],width:b[2]-b[0],height:lb-b[1],'data-k':k},hits)}
+hits.addEventListener('click',e=>{const k=e.target.getAttribute('data-k');if(!k||!S.open||S.over||cur)return;if(S.done.has(k)||it(k)&&it(k).classList.contains('lifted'))return;if(k==='miryeon'&&it(k).classList.contains('back'))return toast('안쪽에 계속 보관 중입니다.');if(it(k)&&it(k).style.opacity==='0')return;BEH[k].tap()});
+$('door').addEventListener('click',openDoor);
+$('door').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDoor()}});
+$('bBin').addEventListener('click',()=>{if(cur&&BEH[cur].bin)BEH[cur].bin()});
+$('bKeep').addEventListener('click',()=>{closeCard()});
+$('card').addEventListener('click',e=>{if(e.target.id==='card')closeCard()});
+$('bAgain').addEventListener('click',again);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCard()});
+setup();
+}
+    </script>
+  </body>
+</html>
