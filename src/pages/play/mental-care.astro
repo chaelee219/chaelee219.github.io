@@ -10,7 +10,7 @@
 //   - the pictures: public/play/mental-care/tiles/ + src/data/play/mental-care.json (file name and where it sits)
 //   - the words: QUESTION / YES / AGAIN just below
 //   - colours: the --lilac / --ink lines in the <style> at the bottom (--lilac is the 밈 artboard's background)
-//   On tall screens (phones held upright) the collage turns sideways, the way it sits on the printed insert.
+//   The collage always stays upright (also on phones).
 //   - timing of the roulette: the "settings" at the top of the <script>
 //   The lettering is Do Hyeon (도현체, free from Google Fonts), white with a black outline like a meme caption.
 import '../../styles/global.css';
@@ -158,7 +158,7 @@ const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
         const W = innerWidth - pad, H = innerHeight - pad;
         const flat = Math.min(W, H * RATIO);       // width of the collage if it stays upright
         const side = Math.min(H, W * RATIO);       // its width if it turns sideways
-        turned = side > flat * 1.15;
+        turned = false; // Lucy 12-10: always upright, never sideways (was: side > flat * 1.15)
         const w = turned ? side : flat;
         board.style.width = `${w}px`;
         board.style.height = `${w / RATIO}px`;
