@@ -71,6 +71,7 @@ const ROWY=[2352,2561,2763],COLX=[2393,2495,2597];
 const NAME={miryeon:'미련',seollem:'설렘',dajim:'새해 다짐',uiyok:'의욕',cheotsarang:'첫사랑',sangcheo:'상처',jiltu:'질투',hwa:'화',yeoyu:'여유'};
 const TARGETS=['miryeon','seollem','dajim','sangcheo','jiltu'];
 const OPEN_ALARM=15,OPEN_LIMIT=45;
+const MOLD_EVERY=1000; // ms between new 질투 mold spots
 let S,cur=null,timers=[];
 const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
 const every=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t};
@@ -150,7 +151,7 @@ const BEH={
 };
 
 /* ---------- mold from 질투 ---------- */
-const SPOTS=[[2402,2724,5,1],[2441,2713,4,1],[2466,2734,3.5,1],[2425,2740,3,1],[2500,2726,4,0],[2512,2700,3,0],[2540,2738,4.5,0],[2486,2748,3.5,0],[2572,2712,3.5,0],[2555,2690,3,0]];
+const SPOTS=[[2402,2724,5,1],[2441,2713,4,1],[2466,2734,3.5,1],[2425,2740,3,1],[2452,2726,3,1],[2412,2734,2.5,1],[2526,2687,4.5,0],[2504,2715,3.6,0],[2502,2713,2.6,0],[2536,2681,2.8,0],[2536,2736,2.9,0],[2517,2721,5.3,0],[2550,2705,5.4,0],[2501,2738,3.4,0],[2510,2684,3.4,0],[2571,2689,4.2,0],[2555,2703,4.1,0],[2503,2680,3.1,0],[2559,2707,3.4,0],[2550,2709,3.4,0],[2626,2750,3.2,0],[2558,2748,5.1,0],[2606,2746,5.4,0],[2417,2747,4.8,0],[2427,2748,2.6,0],[2587,2750,4.2,0],[2674,2737,4.6,0],[2650,2743,3.9,0],[2671,2751,3.9,0],[2656,2731,4.6,0],[2654,2752,5.0,0],[2624,2738,4.5,0]];
 function moldTick(){if(S.done.has('jiltu')||S.over)return;const s=SPOTS[S.mold++];if(!s)return;const own=it('jiltu').querySelector('.mold-own'),spread=svg.querySelector('.mold-spread');el('circle',{class:'spot',cx:s[0],cy:s[1],r:s[2]},s[3]?own:spread)}
 
 /* ---------- flow ---------- */
@@ -160,7 +161,7 @@ function setup(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]
  it('sangcheo').querySelector('.cracks').innerHTML='';svg.querySelectorAll('.spot').forEach(n=>n.remove());const sp=svg.querySelector('.mold-spread');sp.classList.remove('fade');
  svg.classList.remove('lit');setCount();$('hud').classList.remove('on');$('shut').hidden=true}
 function openDoor(){if(S.open||S.over)return;A();S.open=true;SND.open();humOn();$('door').classList.remove('closing');$('door').classList.add('open');svg.classList.add('lit');$('hud').classList.add('on');
- S.t0=Date.now();every(moldTick,3500);
+ S.t0=Date.now();later(()=>{moldTick();every(moldTick,MOLD_EVERY)},800);
  every(()=>{if(S.over)return;const s=(Date.now()-S.t0)/1000;if(s>=OPEN_LIMIT)return finish(false);if(s>=OPEN_ALARM){$('shut').hidden=false;SND.beep();if(((s|0)%3)===0)toast('삐- 문이 열려 있습니다.',true)}},1000)}
 function finish(won,manual){if(S.over)return;S.over=true;$('shut').hidden=true;if(cur){closeCard()}timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];
  const d=$('door');d.classList.add('closing');d.classList.remove('open');svg.classList.remove('lit');later(()=>{SND.close();humOff()},500);
