@@ -58,8 +58,10 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
           <rect x="1380.93" y="2256.35" width="5.12" height="3.55" rx=".91" transform="translate(631.59 -281.13) rotate(15)" />
         </symbol>
       </svg>
-      <div class="ticker" aria-hidden="true">
-        <svg class="track" viewBox={`0 0 ${T.item * 2} 100`} preserveAspectRatio="xMinYMid meet">
+      <!-- wide screens: one giant line behind the poster. Tall screens (phones): a line in the margin above and below it -->
+      {['ticker big', 'ticker edge edge-top', 'ticker edge edge-bottom'].map((cls) => (
+        <div class={cls} aria-hidden="true">
+          <svg class="track" viewBox={`0 0 ${T.item * 2} 100`} preserveAspectRatio="xMinYMid meet">
           {[0, 1].map((i) => (
             <g transform={`translate(${i * T.item} 0)`}>
               <use href="#gg-phone" x="0" y={T.base - T.phone * (21.5 / 23)} width={T.phone} height={T.phone * (21.5 / 23)} />
@@ -67,7 +69,8 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
             </g>
           ))}
         </svg>
-      </div>
+        </div>
+      ))}
 
       <!-- two animated gradients the art borrows (magenta block + green bar) -->
       <svg class="defs" aria-hidden="true" width="0" height="0">
@@ -252,6 +255,17 @@ const faces = fonts.map(([fam, file]) => `@font-face{font-family:'${fam}';src:ur
         animation: slide calc(var(--b) * 16) linear infinite; animation-play-state: paused;
       }
       .on .ticker .track { animation-play-state: running; }
+      .ticker.edge { display: none; }
+      /* tall screens (phones held upright): the number sits only in the margins above and below the poster */
+      @media (max-aspect-ratio: 504 / 683) {
+        .stage { flex-direction: column; padding: 0; }
+        .ticker.big { display: none; }
+        .ticker.edge { display: block; position: relative; inset: auto; flex: 1 1 0; width: 100%; min-height: 0; }
+        .ticker.edge-top { order: 0; }
+        .frame { order: 1; height: auto; width: 100%; }
+        .ticker.edge-bottom { order: 2; }
+        .ticker.edge .track { top: 12%; height: 76%; }
+      }
       @keyframes slide { to { transform: translateX(-50%); } }
       .frame, .start { z-index: 2; }
       .home { position: absolute; z-index: 5; top: 14px; left: 17px; color: #fff; }
