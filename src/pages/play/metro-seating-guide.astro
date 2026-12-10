@@ -417,7 +417,8 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
       drawFrame(); start();
       // Phones: the doors wait for a tap, so the train sound can play with it
       // (phones only allow sound after a tap). Computers: the doors open by themselves.
-      if (matchMedia('(pointer: coarse)').matches) {
+      const isPhone = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || 'ontouchstart' in window || matchMedia('(max-width: 767px)').matches;
+      if (isPhone) {
         doors.classList.add('waiting');
         doors.addEventListener('click', () => { if (doors.classList.contains('waiting')) openDoors(true); });
       } else {
