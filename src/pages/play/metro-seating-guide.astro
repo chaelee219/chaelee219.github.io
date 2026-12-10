@@ -1,7 +1,7 @@
 ---
-// METRO SEATING GUIDE (pg.10): the interactive version of the insert.
+// METRO SEATING GUIDE (pg.20–21): the interactive version of the insert.
 // Permanent address for the NFC tag: /play/metro-seating-guide/
-// The entry page /p/10/ shows this same page inside its video frame (with ?embed).
+// The entry page /p/20-21/ shows this same page inside its video frame (with ?embed).
 //
 // Artwork: the cars, people, arrows, ✖ marks, pole and orange boxes all come from
 // Lucy's insert SVG (src/data/play/metro-seating-guide.json). The step numbers
@@ -53,7 +53,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Metro Seating Guide · Breakfall | 낙법</title>
-    <meta name="description" content="Metro Seating Guide 지하철 자리 고르기, pg.10, Breakfall | 낙법." />
+    <meta name="description" content="Metro Seating Guide 지하철 자리 고르기, pg.20–21, Breakfall | 낙법." />
     <meta name="theme-color" content="#f0db3f" />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <script is:inline>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
@@ -64,7 +64,7 @@ const [p2x, p2y] = art.promptOffset2;     // two-line box (like car 1)
     <div class="page">
       <header class="top">
         <HomeLink />
-        <a class="entry-link" href={url('/p/10/')}><span class="upper">Metro Seating Guide</span> 지하철 자리 고르기 · pg.10</a>
+        <a class="entry-link" href={url('/p/20-21/')}><span class="upper">Metro Seating Guide</span> 지하철 자리 고르기 · pg.20–21</a>
       </header>
 
       <main class="stage" id="stage">

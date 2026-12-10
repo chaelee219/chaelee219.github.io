@@ -1,19 +1,19 @@
 ---
 import Plate from './Plate.astro';
-import { mediaUrl, url, type Entry } from '../lib/data';
+import { mediaUrl, url, pageLabel, pageSlug, type Entry } from '../lib/data';
 interface Props { entry: Entry & { index: number }; searchText?: string }
 const { entry, searchText = '' } = Astro.props;
 const d = entry.data;
 const thumb = mediaUrl(d.thumbnail);
 ---
-<a class="card" href={url(`/p/${d.page}/`)} data-title={d.title.toLowerCase()} data-page={d.page} data-search={searchText}>
+<a class="card" href={url(`/p/${pageSlug(d)}/`)} data-title={d.title.toLowerCase()} data-page={d.page} data-search={searchText}>
   <span class="num">{entry.index}</span>
   <span class="media">
-    {thumb ? <img src={thumb} alt="" loading="lazy" /> : <Plate label={`pg.${d.page}`} kind="Still" />}
+    {thumb ? <img src={thumb} alt="" loading="lazy" /> : <Plate label={`pg.${pageLabel(d)}`} kind="Still" />}
   </span>
   <span class="meta">
     <span class="title upper">{d.title}{d.titleKo && <><br />{d.titleKo}</>}</span>
-    <span class="where"><span>pg.{d.page}</span><br /><span class="upper">{d.step}</span></span>
+    <span class="where"><span>pg.{pageLabel(d)}</span><br /><span class="upper">{d.step}</span></span>
   </span>
 </a>
 <style>

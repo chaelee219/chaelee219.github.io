@@ -1,8 +1,8 @@
 # 낙법 Breakfall — moving-image archive
 
 Live site: https://chaelee219.github.io
-Each insert in the book has its own permanent address: `https://chaelee219.github.io/p/<book page>/` (for example `/p/10/`).
-**Never change an entry's `page` number once its NFC tag is written.**
+Each insert in the book has its own permanent address: `https://chaelee219.github.io/p/<book pages>/`. An insert sits between two pages, so its entry file has `page: 20` and `pageEnd: 21`: it shows as **pg.20–21** and lives at `/p/20-21/`. If an entry's address ever changes, list the old number under `oldPages` and the old link forwards to the new one.
+**Never change an entry's `page`/`pageEnd` once its NFC tag is written.**
 
 ## Where things live
 

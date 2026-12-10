@@ -24,6 +24,16 @@ export async function getEntries() {
     .map((e, i) => ({ ...e, index: i + 1 }));
 }
 
+type PageData = { page: number; pageEnd?: number };
+/** Page label as printed: "20–21" for an insert between two pages (en dash), or "26". */
+export function pageLabel(d: PageData) {
+  return d.pageEnd ? `${d.page}–${d.pageEnd}` : String(d.page);
+}
+/** Address part: "20-21" (plain hyphen, safe in links), so the entry lives at /p/20-21/. */
+export function pageSlug(d: PageData) {
+  return d.pageEnd ? `${d.page}-${d.pageEnd}` : String(d.page);
+}
+
 /** "archive 보관소" -> "archive". Used for addresses (/lexicon/archive/) and matching tags. */
 export function wordSlug(word: string) {
   return word.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9\-가-힣]/g, '');

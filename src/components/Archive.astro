@@ -2,13 +2,13 @@
 // The catalogue grid used on the home, lexicon and search pages.
 // The "bar" slot holds what sits above the dashed line (sort options, a tag, or the search words).
 import Card from './Card.astro';
-import { getEntries, getAllWords, tagLabel } from '../lib/data';
+import { getEntries, getAllWords, tagLabel, pageLabel, pageSlug } from '../lib/data';
 interface Props { entries?: Awaited<ReturnType<typeof getEntries>>; shuffle?: boolean; empty?: string }
 const all = Astro.props.entries ?? (await getEntries());
 const { shuffle = false, empty = '' } = Astro.props;
 const words = await getAllWords();
 const searchText = (e: (typeof all)[number]) =>
-  [e.data.title, e.data.titleKo, e.data.step, `pg.${e.data.page}`, ...e.data.tags.map((t) => tagLabel(t, words)), ...e.data.notes]
+  [e.data.title, e.data.titleKo, e.data.step, `pg.${pageLabel(e.data)}`, `pg.${pageSlug(e.data)}`, ...e.data.tags.map((t) => tagLabel(t, words)), ...e.data.notes]
     .filter(Boolean).join(' ').toLowerCase();
 ---
 <section class="archive">

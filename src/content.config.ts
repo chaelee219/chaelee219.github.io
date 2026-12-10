@@ -2,11 +2,14 @@ import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
 // One Markdown file per insert lives in src/content/entries/.
-// The file name doesn't matter; the `page` number becomes the address (/p/10/).
+// The file name doesn't matter; the page numbers become the address.
+// An insert sits between two pages, so it has `page` and `pageEnd`: 20 + 21 -> label "pg.20–21", address /p/20-21/.
 const entries = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/entries' }),
   schema: z.object({
-    page: z.number(),                       // book page of the insert -> /p/<page>/
+    page: z.number(),                       // book page before the insert (20)
+    pageEnd: z.number().optional(),         // book page after the insert (21). Label pg.20–21, address /p/20-21/
+    oldPages: z.array(z.number()).default([]), // earlier single-page addresses (/p/10/) that should forward here
     title: z.string(),                      // English title (used for sorting)
     titleKo: z.string().optional(),         // Korean title
     step: z.enum(['prepare', 'equip', 'inspect', 'disrupt', 'recover']),
