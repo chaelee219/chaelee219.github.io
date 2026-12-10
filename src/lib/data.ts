@@ -8,6 +8,10 @@ export type Entry = CollectionEntry<'entries'>;
  */
 export const SHOW_STEP_NAV = false;
 
+/** The Breakfall paragraph in the yellow top bar (site pages and the /gallery/ page share it). */
+export const DEFINITION =
+  'minimizing injuries when falling by distributing impact across the body. It’s not about preventing the fall; it’s about knowing how to respond when you’re inevitably already falling. About developing a method for responding to situations in which I lose control. Graphic design is one of the ways I have learned to respond to uncertainty: collecting information, creating systems, researching, organizing, categorizing, and constructing visual structures to make sense of the world. But what happens when those methods aren’t enough? When something unexpected enters my process? When another person changes my perspective? When I encounter something I cannot categorize? When I have to let go of the structure I carefully built?';
+
 export const STEPS = [
   { key: 'prepare', label: 'Prepare' },
   { key: 'equip', label: 'Equip' },

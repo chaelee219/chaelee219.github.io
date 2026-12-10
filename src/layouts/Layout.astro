@@ -3,7 +3,7 @@ import '../styles/global.css';
 import Arrow from '../components/Arrow.astro';
 import Search from '../components/Search.astro';
 import StepPhoto from '../components/StepPhoto.astro';
-import { STEPS, SHOW_STEP_NAV, getLexicon, url } from '../lib/data';
+import { STEPS, SHOW_STEP_NAV, DEFINITION, getLexicon, url } from '../lib/data';
 import site from '../data/site.json';
 
 interface Props {
@@ -17,8 +17,7 @@ interface Props {
 const { title, description, backToTop = false, searchValue = '', showTools = true } = Astro.props;
 const pageTitle = title ? `${title} · Breakfall | 낙법` : 'Breakfall | 낙법';
 const lexicon = getLexicon();
-const definition =
-  'minimizing injuries when falling by distributing impact across the body. It’s not about preventing the fall; it’s about knowing how to respond when you’re inevitably already falling. About developing a method for responding to situations in which I lose control. Graphic design is one of the ways I have learned to respond to uncertainty: collecting information, creating systems, researching, organizing, categorizing, and constructing visual structures to make sense of the world. But what happens when those methods aren’t enough? When something unexpected enters my process? When another person changes my perspective? When I encounter something I cannot categorize? When I have to let go of the structure I carefully built?';
+const definition = DEFINITION;
 ---
 <!doctype html>
 <html lang="en">
