@@ -1,21 +1,29 @@
 ---
-// One page per insert, at /p/<book page>/  — these are the addresses on the NFC tags.
+// One page per insert, at /p/<pages>/ (e.g. /p/20-21/)  — these are the addresses on the NFC tags.
 import Layout from '../../layouts/Layout.astro';
 import VideoPlayer from '../../components/VideoPlayer.astro';
 import BigArrow from '../../components/BigArrow.astro';
 import HomeLink from '../../components/HomeLink.astro';
 import site from '../../data/site.json';
-import { getEntries, getAllWords, tagLabel, wordSlug, mediaUrl, url } from '../../lib/data';
+import { pageLabel, pageSlug, getEntries, getAllWords, tagLabel, wordSlug, mediaUrl, url } from '../../lib/data';
 
 export async function getStaticPaths() {
   const entries = await getEntries();
-  return entries.map((entry, i) => ({
-    params: { page: String(entry.data.page) },
-    props: { entry, prev: entries[i - 1] ?? null, next: entries[i + 1] ?? null },
+  const pages = entries.map((entry, i) => ({
+    params: { page: pageSlug(entry.data) },
+    props: { entry, prev: entries[i - 1] ?? null, next: entries[i + 1] ?? null, redirectTo: null },
   }));
+  // Old single-page addresses (e.g. /p/10/) forward to the new one (/p/20-21/), so old links keep working.
+  const forwards = entries.flatMap((entry) =>
+    entry.data.oldPages
+      .filter((n) => String(n) !== pageSlug(entry.data))
+      .map((n) => ({ params: { page: String(n) }, props: { entry, prev: null, next: null, redirectTo: `/p/${pageSlug(entry.data)}/` } })),
+  );
+  return [...pages, ...forwards];
 }
 
-const { entry, prev, next } = Astro.props;
+const { entry, prev, next, redirectTo } = Astro.props;
+if (redirectTo) return Astro.redirect(url(redirectTo), 301);
 const d = entry.data;
 const words = await getAllWords();
 // Margin notes switch: set "showNotes" to true in src/data/site.json to bring them back.
@@ -31,22 +39,22 @@ const notes = site.showNotes ? d.notes : [];
   <article class="entry">
     <div class="gutter left">
       <div class="notes-top">{notes[0] && <p class="note">{notes[0]}</p>}</div>
-      {prev && <a class="pager" href={url(`/p/${prev.data.page}/`)} aria-label={`Previous: ${prev.data.title}`}><BigArrow dir="left" /><span>{prev.index}</span></a>}
+      {prev && <a class="pager" href={url(`/p/${pageSlug(prev.data)}/`)} aria-label={`Previous: ${prev.data.title}`}><BigArrow dir="left" /><span>{prev.index}</span></a>}
     </div>
 
     <div class="video">
-      <VideoPlayer src={mediaUrl(d.video)} poster={mediaUrl(d.thumbnail)} source={d.source} label={`pg.${d.page}`} number={entry.index} activity={d.activity} />
+      <VideoPlayer src={mediaUrl(d.video)} poster={mediaUrl(d.thumbnail)} source={d.source} label={`pg.${pageLabel(d)}`} number={entry.index} activity={d.activity} />
     </div>
 
     <div class="gutter right">
-      {next && <a class="pager" href={url(`/p/${next.data.page}/`)} aria-label={`Next: ${next.data.title}`}><span>{next.index}</span><BigArrow dir="right" /></a>}
+      {next && <a class="pager" href={url(`/p/${pageSlug(next.data)}/`)} aria-label={`Next: ${next.data.title}`}><span>{next.index}</span><BigArrow dir="right" /></a>}
       <div class="notes-bottom">{notes.slice(1).map((n) => <p class="note">{n}</p>)}</div>
     </div>
 
     <div class="below">
       <div class="meta">
         <h1 class="title upper">{d.title}{d.titleKo && <><br />{d.titleKo}</>}</h1>
-        <p class="where">pg.{d.page}<br /><span class="upper">{d.step}</span></p>
+        <p class="where">pg.{pageLabel(d)}<br /><span class="upper">{d.step}</span></p>
       </div>
       {d.tags.length > 0 && (
         <ul class="tags">
@@ -57,8 +65,8 @@ const notes = site.showNotes ? d.notes : [];
         {notes.map((n) => <p class="note">{n}</p>)}
       </div>
       <nav class="pager-narrow" aria-label="Other entries">
-        {prev ? <a class="pager" href={url(`/p/${prev.data.page}/`)}><BigArrow dir="left" /><span>{prev.index}</span></a> : <span></span>}
-        {next ? <a class="pager" href={url(`/p/${next.data.page}/`)}><span>{next.index}</span><BigArrow dir="right" /></a> : <span></span>}
+        {prev ? <a class="pager" href={url(`/p/${pageSlug(prev.data)}/`)}><BigArrow dir="left" /><span>{prev.index}</span></a> : <span></span>}
+        {next ? <a class="pager" href={url(`/p/${pageSlug(next.data)}/`)}><span>{next.index}</span><BigArrow dir="right" /></a> : <span></span>}
       </nav>
     </div>
   </article>
