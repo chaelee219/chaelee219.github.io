@@ -4,6 +4,7 @@ import Layout from '../../layouts/Layout.astro';
 import VideoPlayer from '../../components/VideoPlayer.astro';
 import BigArrow from '../../components/BigArrow.astro';
 import HomeLink from '../../components/HomeLink.astro';
+import site from '../../data/site.json';
 import { getEntries, getAllWords, tagLabel, wordSlug, mediaUrl, url } from '../../lib/data';
 
 export async function getStaticPaths() {
@@ -17,7 +18,9 @@ export async function getStaticPaths() {
 const { entry, prev, next } = Astro.props;
 const d = entry.data;
 const words = await getAllWords();
-const notes = d.notes;
+// Margin notes switch: set "showNotes" to true in src/data/site.json to bring them back.
+// The note text stays in each entry file either way.
+const notes = site.showNotes ? d.notes : [];
 ---
 <Layout title={d.title} showTools={false}>
   <div class="home-row">
